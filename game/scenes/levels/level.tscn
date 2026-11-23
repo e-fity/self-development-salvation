@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scenes/levels/level.gd" id="2_level"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss.tscn" id="6_boss"]
 [ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="7_pause"]
 [ext_resource type="Script" path="res://scenes/ui/tutorial.gd" id="8_tutorial"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_ranged.tscn" id="9_ranged"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(3600, 40)
@@ -55,6 +56,12 @@ position = Vector2(860, 0)
 
 [node name="Dummy4" parent="." instance=ExtResource("3_dummy")]
 position = Vector2(1100, 0)
+
+[node name="Ranged1" parent="." instance=ExtResource("9_ranged")]
+position = Vector2(1320, 0)
+
+[node name="Ranged2" parent="." instance=ExtResource("9_ranged")]
+position = Vector2(1780, 0)
 
 [node name="Boss" parent="." instance=ExtResource("6_boss")]
 position = Vector2(2200, 0)

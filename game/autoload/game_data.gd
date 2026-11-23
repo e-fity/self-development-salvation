@@ -45,6 +45,12 @@ const DEFAULT_ENEMIES := {
 		"attack_range": 70.0, "attack_height": 200.0, "sight": 420.0, "move_speed": 95.0,
 		"windup": 0.45, "cooldown": 1.6, "gravity": 1400.0, "juggle_gravity": 900.0,
 		"launch_threshold": 120.0, "launch_velocity": -430.0, "gold": 8, "flash_time": 0.08},
+	"ranged": {"name": "雨鸦", "max_hp": 28.0, "defense": 2.0, "damage": 7.0,
+		"sight": 620.0, "move_speed": 80.0, "preferred_min": 300.0, "preferred_max": 450.0,
+		"windup": 0.6, "cooldown": 2.2, "projectile_speed": 460.0,
+		"projectile_radius": 9.0, "stagger": 0.3, "gravity": 1400.0,
+		"juggle_gravity": 900.0, "launch_threshold": 100.0, "launch_velocity": -400.0,
+		"gold": 12, "flash_time": 0.08},
 }
 
 const DEFAULT_BOSS := {

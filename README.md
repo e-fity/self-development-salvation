@@ -1,7 +1,7 @@
 # 自我开发——拯救（Self-Development: Salvation）
 
 2D 横版动作竖切片，Godot 4.7 / GL Compatibility，灰盒 M1（v0.2）。
-可玩流程：启动页（雨幕 / 按任意键进入）→ 标题页（开始 / 继续）→ 关卡（4 只木桩 / 2 个检查点自动存档 / Boss「夜巡」）→ 结算页（S/A/B 评价）→ 重开或回标题。
+可玩流程：启动页（雨幕 / 按任意键进入）→ 标题页（开始 / 继续）→ 关卡（4 只近战木桩 + 2 只远程「雨鸦」/ 2 个检查点自动存档 / Boss「夜巡」）→ 结算页（S/A/B 评价）→ 重开或回标题。
 
 ![结算页](docs/assets/screenshot_results.png)
 
@@ -15,8 +15,8 @@
 │  ├─ data/                # player.json / enemies.json / boss.json（全部可调数值）
 │  ├─ scenes/
 │  │  ├─ player/           # player.tscn + player.gd + camera_shake.gd
-│  │  ├─ enemies/          # enemy_dummy.* / boss.*
-│  │  ├─ combat/           # rect_query.gd（木桩与 Boss 共用的矩形判定）
+│  │  ├─ enemies/          # enemy_dummy.* / enemy_ranged.* / enemy_projectile.* / boss.*
+│  │  ├─ combat/           # rect_query.gd（木桩、远程怪与 Boss 共用的矩形/圆形判定）
 │  │  ├─ levels/           # level.tscn + level.gd（唯一关卡）
 │  │  └─ ui/               # splash / title / hud / pause_menu / settings_panel / tutorial / debug_panel / results
 │  ├─ art/player/          # 本地立绘目录（公开仓库不含；缺失时角色回落为占位图形）
@@ -86,7 +86,7 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
 
 ## 自动化测试
 
-冒烟测试不依赖画面与音频设备，覆盖 Data / Save / Results / Player / Enemy / Level / Boss / Audio / Debug：
+冒烟测试不依赖画面与音频设备，覆盖 Data / Save / Results / Player / Enemy / Ranged / Level / Boss / Audio / Debug：
 
 ```powershell
 $save = "$PWD\_backup\test-save"
@@ -95,7 +95,7 @@ $env:SALVATION_SAVE_DIR = $save                                # 隔离存档，
 echo $LASTEXITCODE    # 0 = 全过，1 = 有失败项
 ```
 
-当前基线：**153 项断言全部通过，退出码 0**。测试会先删掉并重建 `SALVATION_SAVE_DIR` 目录，顺带验证「目录不存在时自动创建」；若该路径不可写，Save 组会失败（属环境问题）。
+当前基线：**162 项断言全部通过，退出码 0**。测试会先删掉并重建 `SALVATION_SAVE_DIR` 目录，顺带验证「目录不存在时自动创建」；若该路径不可写，Save 组会失败（属环境问题）。
 
 一键门禁（静态检查 + 可选 Godot 冒烟）：
 
@@ -122,7 +122,7 @@ echo $LASTEXITCODE    # 0 = 38 项全过；截图与 auto_accept.json 在 $SALVA
 所有战斗数值在 `game/data/*.json`，启动时由 `Data` 加载并与内置默认值深合并：
 
 - `player.json`：移动/跳跃、三段普攻帧数据、跳攻、闪避、橙闪、逆鳞/零点、能量与受击反馈
-- `enemies.json`：木桩血量/攻击距离/前摇/击飞阈值
+- `enemies.json`：近战木桩与远程「雨鸦」（血量、距离带、前摇、投射物速度、硬直、击飞阈值）
 - `boss.json`：Boss 血量、阶段阈值、三连斩/跳劈/召唤参数
 
 改完 JSON 在调试器里执行 `Data.reload()` 即可热重载；M1 未实现「游戏中按 F5 自动重载」，不要在文档里承诺该快捷键。

@@ -32,6 +32,7 @@ func _ready() -> void:
 	_check_results()
 	await _check_player()
 	await _check_enemy()
+	await _check_ranged()
 	_check_level()
 	await _check_level_resume()
 	await _check_title_continue()
@@ -384,6 +385,58 @@ func _check_enemy() -> void:
 	_check(bool(enemy.get("_dead")), "木桩血量归零后死亡")
 
 	enemy.queue_free()
+	await get_tree().process_frame
+
+
+# ---------------- Ranged：远程敌人 ----------------
+func _check_ranged() -> void:
+	print("[Ranged] 远程敌人")
+	var d: Dictionary = Data.enemies.get("ranged", {})
+	_check_eq(Data.num(d, "max_hp", 0.0), 28.0, "ranged 血量取表")
+
+	var enemy: Node = load("res://scenes/enemies/enemy_ranged.tscn").instantiate()
+	enemy.position = Vector2(2600, 0)
+	add_child(enemy)
+	await get_tree().physics_frame
+	_check_eq(float(enemy.get("preferred_min")), 300.0, "ranged 距离带下限取表")
+	_check_eq(float(enemy.get("windup_time")), 0.6, "ranged 前摇 0.6s 取表")
+	_check_eq(float(enemy.call("_desired_vx", 800.0)), 80.0, "超过上限时向玩家靠近")
+	_check_eq(float(enemy.call("_desired_vx", 100.0)), -80.0, "低于下限时后退")
+	_check_eq(float(enemy.call("_desired_vx", 380.0)), 0.0, "距离带内站定")
+
+	var target := Node2D.new()
+	target.global_position = enemy.global_position + Vector2(350.0, 0.0)
+	add_child(target)
+	var before: int = get_child_count()
+	enemy.call("_fire", target)
+	_check_eq(get_child_count(), before + 1, "开火生成投射物节点")
+	target.queue_free()
+	enemy.queue_free()
+	await get_tree().process_frame
+
+	var player: Node = load("res://scenes/player/player.tscn").instantiate()
+	add_child(player)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var hp0: float = player.hp
+
+	var shot: Node = load("res://scenes/enemies/enemy_projectile.tscn").instantiate()
+	add_child(shot)
+	shot.global_position = (player as Node2D).global_position + Vector2(0.0, -90.0)
+	shot.call("setup", Vector2.RIGHT, 460.0, 7.0, 9.0)
+	player.invulnerable = true
+	shot.call("_physics_process", 0.0)
+	_check_eq(float(player.hp), hp0, "无敌帧内投射物不造成伤害")
+	player.invulnerable = false
+
+	var shot2: Node = load("res://scenes/enemies/enemy_projectile.tscn").instantiate()
+	add_child(shot2)
+	shot2.global_position = (player as Node2D).global_position + Vector2(0.0, -90.0)
+	shot2.call("setup", Vector2.RIGHT, 460.0, 7.0, 9.0)
+	shot2.call("_physics_process", 0.0)
+	_check_eq(float(player.hp), hp0 - 7.0, "投射物命中扣 7 血")
+
+	player.queue_free()
 	await get_tree().process_frame
 
 

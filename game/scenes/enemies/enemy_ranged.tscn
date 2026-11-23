@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/enemy_ranged.gd" id="1_ranged"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ranged"]
+size = Vector2(60, 180)
+
+[node name="EnemyRanged" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 32
+script = ExtResource("1_ranged")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Body" type="Polygon2D" parent="Visual"]
+color = Color(0.361, 0.318, 0.561, 1)
+polygon = PackedVector2Array(-30, -180, 30, -180, 30, 0, -30, 0)
+
+[node name="Eye" type="Polygon2D" parent="Visual"]
+color = Color(0.95, 0.62, 0.18, 1)
+polygon = PackedVector2Array(2, -160, 22, -160, 22, -146, 2, -146)
+
+[node name="Flash" type="Polygon2D" parent="Visual"]
+visible = false
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(-30, -180, 30, -180, 30, 0, -30, 0)
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -90)
+shape = SubResource("RectangleShape2D_ranged")
