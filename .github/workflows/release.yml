@@ -38,6 +38,7 @@ jobs:
       - name: Export Windows build
         run: |
           set -euo pipefail
+          mkdir -p game/build/windows
           "./Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path game \
             --export-release "Windows Desktop" build/windows/salvation.exe
           ls -lh game/build/windows

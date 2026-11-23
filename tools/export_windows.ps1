@@ -52,6 +52,7 @@ if (-not (Test-Path $templateExe)) {
 }
 
 Write-Host "导出到 game\build\windows\salvation.exe"
+New-Item -ItemType Directory -Force (Join-Path $root "game\build\windows") | Out-Null
 & $godot --headless --path (Join-Path $root "game") `
     --export-release "Windows Desktop" "build/windows/salvation.exe"
 if ($LASTEXITCODE -ne 0) {
