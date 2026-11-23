@@ -1,0 +1,55 @@
+name: Bug 报告
+description: 描述一个可复现的问题（卡死、数值错误、报错等）
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先看 `docs/验收清单.md` 的「已知环境限制」。
+        涉及画面/手感的问题，请尽量附截图或录屏。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从启动游戏开始，逐步写到问题出现。
+      placeholder: |
+        1. 启动游戏
+        2. 进入关卡，走到 x≈1300
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期现象
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际现象
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / 提交
+      description: 游戏内标题页或 `game/project.godot` 的 `config/version`。
+      placeholder: "0.2.0 / 2f0a7a5"
+  - type: dropdown
+    id: env
+    attributes:
+      label: 运行方式
+      options:
+        - 编辑器里按 F5
+        - 导出的 exe
+        - headless 冒烟 / 自动验收
+        - 其他（在描述里补充）
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台输出
+      description: 有 `SCRIPT ERROR` 或 `ERROR` 时请粘贴最后 20 行。
+      render: text

@@ -1,7 +1,15 @@
 # 自我开发——拯救（Self-Development: Salvation）
 
+[![check](https://github.com/e-fity/self-development-salvation/actions/workflows/check.yml/badge.svg)](https://github.com/e-fity/self-development-salvation/actions/workflows/check.yml)
+[![release](https://github.com/e-fity/self-development-salvation/actions/workflows/release.yml/badge.svg)](https://github.com/e-fity/self-development-salvation/actions/workflows/release.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 2D 横版动作竖切片，Godot 4.7 / GL Compatibility，灰盒 M1（v0.2）。
 可玩流程：启动页（雨幕 / 按任意键进入）→ 标题页（开始 / 继续）→ 关卡（4 只近战木桩 + 2 只远程「雨鸦」/ 2 个检查点自动存档 / Boss「夜巡」）→ 结算页（S/A/B 评价）→ 重开或回标题。
+
+![关卡：HUD、两段能量、远程雨鸦与飞行中的弹丸（公开仓库为占位角色）](docs/assets/screenshot_gameplay.png)
+
+结算页：
 
 ![结算页](docs/assets/screenshot_results.png)
 
@@ -65,6 +73,20 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
 & $env:GODOT_BIN --path game res://scenes/levels/level.tscn
 & $env:GODOT_BIN --path game res://scenes/ui/title.tscn
 ```
+
+## 导出 Windows 版
+
+预设见 `game/export_presets.cfg`：Windows Desktop / x86_64 / 单文件（pck 内嵌）/ `exclude_filter="art/player/*"`，不把本地立绘打进包。版本号取 `project.godot` 的 `config/version`。
+
+三种方式，推荐第一种：
+
+1. **GitHub Actions（推荐）**：`.github/workflows/release.yml` 在 Linux runner 上下载 Godot 4.7.2 与官方导出模板，`--headless --export-release` 后把 `salvation.exe` 作为 artifact 上传；打 `v*` 标签、或手动触发并勾选 `publish` 时，还会附到 GitHub Release。
+2. **本机脚本**（需要 `GODOT_BIN` 与约 1GB 模板，首次自动下载）：
+   ```powershell
+   powershell -File tools\export_windows.ps1
+   ```
+   产物：`game/build/windows/salvation.exe`。
+3. **编辑器**：用 Godot 打开 `game/project.godot` → 项目 → 导出 → Windows Desktop → 导出项目。
 
 ## 操作
 
@@ -158,11 +180,12 @@ python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占�
 - [代码规约](docs/代码规约.md)：引用 Godot / PEP 8 / Google JSON / Conventional Commits 的代码级规则（MUST/SHOULD）
 - [验收清单](docs/验收清单.md)：PRD 10 条验收到「按键 → 预期现象」的操作步骤，配合 F2–F6 调试键使用
 - [迭代计划](docs/迭代计划.md)：R11–R18 的排期、任务卡、检测体系与审查机制
+- [CHANGELOG](CHANGELOG.md)：按 Keep a Changelog 记录的版本变更
 - [PRD v0.2 总结](docs/prd/游戏需求文档_v0.2_总结.md)：需求基线（Markdown 版）
 
 ## 已知限制
 
-- 技能已补齐 K / L / I 三个；手柄、`strings.csv`、`export_presets.cfg` 仍未落地；音效侧 L / I 暂复用重击声，未单独生成素材。
+- 技能已补齐 K / L / I 三个；手柄与 `strings.csv` 仍未落地；音效侧 L / I 暂复用重击声，未单独生成素材。导出预设与 CI 产物已就绪（见上节），本机导出需自行下载约 1GB 官方模板。
 - 存档已实现 `save.bak` 回滚与目录自动创建；`fsync` 未实现（Godot `FileAccess` 不暴露），验收口径为「主档或 bak 至少一份可用」。
 - 角色/敌人/UI 均为代码绘制的灰盒，无 AnimatedSprite2D 与动画资源；公开仓库不含角色立绘，未放入 `idle.png` 时角色显示为灰盒占位。
 - `audio/sfx/hit_player.wav` 为素材预留，当前没有代码播放；其余音效均已接入。

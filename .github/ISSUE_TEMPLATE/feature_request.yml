@@ -1,0 +1,37 @@
+name: 功能建议
+description: 提议新玩法、数值调整或体验改进
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题
+      description: 先描述痛点，再说方案；例如「Boss 二阶段太难读招」。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议做法
+      description: 可以是具体数值、按键、UI 改动，也可以只是方向。
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及范围
+      options:
+        - 手感 / 战斗
+        - 数值 / 难度
+        - 敌人 / Boss
+        - UI / 教学
+        - 存档 / 流程
+        - 工程 / 工具链
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案或参考
+      description: 别的游戏怎么做的、为什么这个方案更合适。

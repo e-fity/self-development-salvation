@@ -1,0 +1,56 @@
+# 更新日志
+
+本项目的所有重要变更都记录在这里，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+### 计划中
+
+- R17：Windows 导出预设与 CI 产物（见 `docs/迭代计划.md`）。
+- R18：仓库展示优化（截图、徽章、CHANGELOG）。
+- R14 真人试玩结论与 R15 数值调参。
+
+## [0.2.0] - 2026-11-23
+
+灰盒 M1 竖切片：启动页 → 标题 → 关卡（近战木桩 + 远程雨鸦 + 检查点）→ Boss 三阶段 → 结算 → 重开/继续。
+
+### 新增
+
+- 启动页（程序化雨幕、任意键/点击/6 秒进入）。
+- 检查点自动存档与标题页「继续」；存档 schema v2（`progress.checkpoint` / `shrine_taken`）。
+- 技能：L 逆鳞（半径 120、2s 霸体）、I 零点（全屏、按连击加成、需满能量）、能量条与技能冷却显示。
+- 战斗反馈：逆鳞环、零点横斩、闪避残影、技能独立顿帧；死亡后按 R 立即重试，Boss 战回门前神龛。
+- 远程敌人「雨鸦」：300–450 距离带、0.6s 前摇、直线投射物、命中 0.3s 硬直。
+- 调试工具包：F2 无敌 / F3 秒杀 / F4 到 Boss / F5 冻结 AI / F6 判定盒、反引号控制台（`god` / `kill` / `warp` / `boss`）、0.15s 输入缓冲。
+- 真窗口自动验收脚本（38 项断言 + 9 张截图）、冒烟测试 162 条。
+
+### 变更
+
+- 攻击收招阶段保留 55% 移速、可转向、可跳取消（`feedback.attack_move_scale`）。
+- HUD 左下角常驻键位提示（H 隐藏/恢复），教学提示淡出后仍可查。
+- 数值表与默认表统一走 `Data`，JSON 固定 2 空格；类型不合法时告警并保留默认值。
+
+### 修复
+
+- 存档原子写：`tmp → save.bak → save.json`，主档损坏时从 bak 恢复。
+- `settings` / `progress` 等嵌套字段类型校验，坏档不再让游戏崩溃。
+- Boss 三连/跳劈判定盒取自 `combo.height` / `jump.height`；阶段转换期锁招。
+- 关卡计时改用帧 delta，暂停时间不再计入成绩。
+- 标题页打开设置面板时按 Enter 不再误进关卡；Boss 阶段转换期不再无敌起手。
+
+### 安全 / 隐私
+
+- 公开仓库不包含角色立绘与含立绘截图；提交作者使用 noreply 邮箱。
+
+## [0.1.0] - 2026-11-16
+
+### 新增
+
+- Godot 4.7 灰盒工程：玩家三连/跳攻/闪避/橙闪、近战木桩、Boss「夜巡」三阶段、HUD、结算评分、教学提示。
+- 数据驱动数值（`game/data/*.json`）、存档、音频池、震屏与伤害数字。
+- 工程门禁 `tools/check.py`（静态 12 项 + 可选 Godot 冒烟）、文档体系与代码审查报告。
+
+[Unreleased]: https://github.com/e-fity/self-development-salvation/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/e-fity/self-development-salvation/releases/tag/v0.2.0
+[0.1.0]: https://github.com/e-fity/self-development-salvation/releases/tag/v0.1.0
