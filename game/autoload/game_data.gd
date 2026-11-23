@@ -44,13 +44,19 @@ const DEFAULT_ENEMIES := {
 	"melee": {"name": "木桩", "max_hp": 40.0, "defense": 3.0, "damage": 8.0,
 		"attack_range": 70.0, "attack_height": 200.0, "sight": 420.0, "move_speed": 95.0,
 		"windup": 0.45, "cooldown": 1.6, "gravity": 1400.0, "juggle_gravity": 900.0,
-		"launch_threshold": 120.0, "launch_velocity": -430.0, "gold": 8, "flash_time": 0.08},
+		"launch_threshold": 120.0, "launch_velocity": -430.0, "gold": 8, "flash_time": 0.08,
+		"skin": "wanderer", "palette": {"primary": [0.46, 0.31, 0.26],
+			"secondary": [0.17, 0.18, 0.22], "accent": [0.93, 0.64, 0.25],
+			"trim": [0.58, 0.45, 0.34]}},
 	"ranged": {"name": "雨鸦", "max_hp": 28.0, "defense": 2.0, "damage": 7.0,
 		"sight": 620.0, "move_speed": 80.0, "preferred_min": 300.0, "preferred_max": 450.0,
 		"windup": 0.6, "cooldown": 2.2, "projectile_speed": 460.0,
 		"projectile_radius": 9.0, "stagger": 0.3, "gravity": 1400.0,
 		"juggle_gravity": 900.0, "launch_threshold": 100.0, "launch_velocity": -400.0,
-		"gold": 12, "flash_time": 0.08},
+		"gold": 12, "flash_time": 0.08,
+		"skin": "raven", "palette": {"primary": [0.24, 0.22, 0.33],
+			"secondary": [0.13, 0.13, 0.20], "accent": [0.95, 0.55, 0.16],
+			"trim": [0.42, 0.65, 0.78]}},
 }
 
 const DEFAULT_BOSS := {
@@ -64,6 +70,9 @@ const DEFAULT_BOSS := {
 		"damage": 14.0, "range": 140.0, "height": 180.0, "tail": 0.3},
 	"summon": {"telegraph": 1.0, "offsets": [-280, 280], "tail": 0.4,
 		"trigger_phase": 2, "chance": 0.45},
+	"skin": "warden", "palette": {"primary": [0.26, 0.16, 0.31],
+		"secondary": [0.13, 0.09, 0.16], "accent": [0.8, 0.44, 1.0],
+		"trim": [0.6, 0.56, 0.68]},
 }
 
 

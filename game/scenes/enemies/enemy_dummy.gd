@@ -35,9 +35,9 @@ var _slash: Line2D
 ## 判定用的形状与查询对象只建一次；attack_range/height 变了才改 size
 var _rect := RectQuery.new()
 var _player: Node2D
+var _skin: EnemySkin
 
 @onready var visual: Node2D = $Visual
-@onready var flash: Polygon2D = $Visual/Flash
 @onready var collision: CollisionShape2D = $Collision
 
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_to_group("enemy")   # 调试工具（F3 秒杀 / 控制台 kill）按组找最近目标
 	_load_data()
 	hp = max_hp
-	flash.visible = false
+	_build_skin()
 	# 出手时甩出的一道弧线，让「小怪真的打了」看得见
 	_slash = Line2D.new()
 	var arc := PackedVector2Array()
@@ -59,6 +59,18 @@ func _ready() -> void:
 	visual.add_child(_slash)
 
 	_rect.shape.size = Vector2(attack_range, attack_height)
+
+
+func _build_skin() -> void:
+	var source: Dictionary = Data.enemies.get("melee", {})
+	_skin = EnemySkin.new()
+	_skin.kind = str(source.get("skin", "wanderer"))
+	_skin.palette = EnemySkin.read_palette(source, EnemySkin.default_palette(_skin.kind))
+	visual.add_child(_skin)
+	for child_name in ["Body", "Eye", "Flash"]:
+		var node := visual.get_node_or_null(NodePath(child_name))
+		if node is CanvasItem:
+			node.visible = false
 
 
 ## 字段名对照：JSON 的 sight → sight_range、windup → windup_time（多带单位，读代码时更清楚）
@@ -121,9 +133,9 @@ func _physics_process(delta: float) -> void:
 
 	if _flash > 0.0:
 		_flash -= delta
-		flash.visible = true
+		_skin.flash = _flash / maxf(flash_time, 0.01)
 	else:
-		flash.visible = false
+		_skin.flash = 0.0
 
 	if _dead:
 		return

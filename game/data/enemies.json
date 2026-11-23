@@ -17,7 +17,30 @@
     "launch_threshold": 120.0,
     "launch_velocity": -430.0,
     "gold": 8,
-    "flash_time": 0.08
+    "flash_time": 0.08,
+    "skin": "wanderer",
+    "palette": {
+      "primary": [
+        0.46,
+        0.31,
+        0.26
+      ],
+      "secondary": [
+        0.17,
+        0.18,
+        0.22
+      ],
+      "accent": [
+        0.93,
+        0.64,
+        0.25
+      ],
+      "trim": [
+        0.58,
+        0.45,
+        0.34
+      ]
+    }
   },
   "ranged": {
     "name": "雨鸦",
@@ -38,6 +61,29 @@
     "launch_threshold": 100.0,
     "launch_velocity": -400.0,
     "gold": 12,
-    "flash_time": 0.08
+    "flash_time": 0.08,
+    "skin": "raven",
+    "palette": {
+      "primary": [
+        0.24,
+        0.22,
+        0.33
+      ],
+      "secondary": [
+        0.13,
+        0.13,
+        0.2
+      ],
+      "accent": [
+        0.95,
+        0.55,
+        0.16
+      ],
+      "trim": [
+        0.42,
+        0.65,
+        0.78
+      ]
+    }
   }
 }

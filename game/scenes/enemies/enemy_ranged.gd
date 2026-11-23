@@ -39,9 +39,9 @@ var _lean := 0.0
 var _move_vx := 0.0
 var _muzzle: Polygon2D
 var _player: Node2D
+var _skin: EnemySkin
 
 @onready var visual: Node2D = $Visual
-@onready var flash: Polygon2D = $Visual/Flash
 @onready var collision: CollisionShape2D = $Collision
 
 
@@ -49,7 +49,7 @@ func _ready() -> void:
 	add_to_group("enemy")
 	_load_data()
 	hp = max_hp
-	flash.visible = false
+	_build_skin()
 	_muzzle = Polygon2D.new()
 	_muzzle.polygon = PackedVector2Array([
 		Vector2(18.0, -124.0), Vector2(52.0, -120.0),
@@ -57,6 +57,18 @@ func _ready() -> void:
 	])
 	_muzzle.color = Color(0.85, 0.55, 0.25)
 	visual.add_child(_muzzle)
+
+
+func _build_skin() -> void:
+	var source: Dictionary = Data.enemies.get("ranged", {})
+	_skin = EnemySkin.new()
+	_skin.kind = str(source.get("skin", "raven"))
+	_skin.palette = EnemySkin.read_palette(source, EnemySkin.default_palette(_skin.kind))
+	visual.add_child(_skin)
+	for child_name in ["Body", "Eye", "Flash"]:
+		var node := visual.get_node_or_null(NodePath(child_name))
+		if node is CanvasItem:
+			node.visible = false
 
 
 func _load_data() -> void:
@@ -130,9 +142,9 @@ func _physics_process(delta: float) -> void:
 
 	if _flash > 0.0:
 		_flash -= delta
-		flash.visible = true
+		_skin.flash = _flash / maxf(flash_time, 0.01)
 	else:
-		flash.visible = false
+		_skin.flash = 0.0
 
 	if _dead:
 		return

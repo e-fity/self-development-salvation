@@ -56,15 +56,16 @@ var _aim: Polygon2D
 var _aim_line: Line2D
 ## 招式判定共用一份矩形查询对象，不在每次出招时 new
 var _rect := RectQuery.new()
+var _skin: EnemySkin
 var _player: Node2D
 
 @onready var visual: Node2D = $Visual
-@onready var flash_poly: Polygon2D = $Visual/Flash
 @onready var collision: CollisionShape2D = $Collision
 
 
 func _ready() -> void:
 	_load_data()
+	_build_skin()
 	_slash = Polygon2D.new()
 	_slash.polygon = PackedVector2Array([
 		Vector2(30, -210), Vector2(120, -170), Vector2(150, -90),
@@ -99,7 +100,19 @@ func _ready() -> void:
 
 	hp = max_hp
 	add_to_group("boss")
-	flash_poly.visible = false
+
+
+func _build_skin() -> void:
+	var source: Dictionary = Data.boss
+	_skin = EnemySkin.new()
+	_skin.kind = str(source.get("skin", "warden"))
+	_skin.palette = EnemySkin.read_palette(source, EnemySkin.default_palette(_skin.kind))
+	_skin.z_index = 0
+	visual.add_child(_skin)
+	for child_name in ["Body", "Eye", "Flash"]:
+		var node := visual.get_node_or_null(NodePath(child_name))
+		if node is CanvasItem:
+			node.visible = false
 
 
 func is_dead() -> bool:
@@ -115,9 +128,9 @@ func _physics_process(delta: float) -> void:
 
 	if _flash > 0.0:
 		_flash -= delta
-		flash_poly.visible = true
+		_skin.flash = _flash / maxf(flash_time, 0.01)
 	else:
-		flash_poly.visible = false
+		_skin.flash = 0.0
 
 	if Debug.freeze_ai:
 		# 冻结 AI：重力/落地照常，停止计时与出招；解冻后至少留 0.5s 缓冲再出手

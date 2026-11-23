@@ -9,6 +9,10 @@
 
 ![关卡：HUD、两段能量、远程雨鸦与飞行中的弹丸（公开仓库为占位角色）](docs/assets/screenshot_gameplay.png)
 
+敌人皮肤（近战「流浪者」/ 远程「雨鸦」/ Boss「夜巡」，全部由代码绘制，无图片素材）：
+
+![敌人皮肤：流浪者、雨鸦与夜巡](docs/assets/screenshot_enemies.png)
+
 结算页：
 
 ![结算页](docs/assets/screenshot_results.png)
@@ -117,7 +121,7 @@ $env:SALVATION_SAVE_DIR = $save                                # 隔离存档，
 echo $LASTEXITCODE    # 0 = 全过，1 = 有失败项
 ```
 
-当前基线：**162 项断言全部通过，退出码 0**。测试会先删掉并重建 `SALVATION_SAVE_DIR` 目录，顺带验证「目录不存在时自动创建」；若该路径不可写，Save 组会失败（属环境问题）。
+当前基线：**172 项断言全部通过，退出码 0**。测试会先删掉并重建 `SALVATION_SAVE_DIR` 目录，顺带验证「目录不存在时自动创建」；若该路径不可写，Save 组会失败（属环境问题）。
 
 一键门禁（静态检查 + 可选 Godot 冒烟）：
 
@@ -146,6 +150,7 @@ echo $LASTEXITCODE    # 0 = 38 项全过；截图与 auto_accept.json 在 $SALVA
 - `player.json`：移动/跳跃、三段普攻帧数据、跳攻、闪避、橙闪、逆鳞/零点、能量与受击反馈
 - `enemies.json`：近战木桩与远程「雨鸦」（血量、距离带、前摇、投射物速度、硬直、击飞阈值）
 - `boss.json`：Boss 血量、阶段阈值、三连斩/跳劈/召唤参数
+- 敌人外观同样走表：`enemies.json` / `boss.json` 的 `skin`（`wanderer` / `raven` / `warden`）与 `palette`（`primary` / `secondary` / `accent` / `trim`，`[r,g,b]` 0–1）；改颜色不用动代码
 
 改完 JSON 在调试器里执行 `Data.reload()` 即可热重载；M1 未实现「游戏中按 F5 自动重载」，不要在文档里承诺该快捷键。
 格式固定为 2 空格缩进（见[代码规约](docs/代码规约.md) DATA-1/DATA-2）。字段缺失回落到 `game/autoload/game_data.gd` 里的 `DEFAULT_*`；类型不对（如把 `move` 写成数字）会告警并保留默认值，不会让角色脚本崩。默认表与 JSON 的重叠字段必须同值，冒烟测试会断言（规约 DATA-6）。

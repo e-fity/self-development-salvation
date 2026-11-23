@@ -379,6 +379,16 @@ func _check_enemy() -> void:
 			"判定查询对象复用，不逐帧重建"
 	)
 	_check_eq(rect_before.shape.size, Vector2(70.0, 200.0), "判定盒尺寸取 enemies.json")
+	var melee_skin: EnemySkin = _find_skin(enemy)
+	_check(melee_skin != null, "近战敌人挂了程序化皮肤")
+	if melee_skin != null:
+		_check_eq(melee_skin.kind, "wanderer", "皮肤类型取自 enemies.json")
+		_check_eq(
+			melee_skin.palette.get("primary"),
+			Color(0.46, 0.31, 0.26),
+			"皮肤主色取自 enemies.json"
+		)
+	_check(not enemy.get_node("Visual/Body").visible, "占位方块已隐藏，只留皮肤")
 	enemy.take_hit(10.0, 1, 0.0)
 	_check_eq(float(enemy.hp), full - 10.0, "木桩受击扣血")
 	enemy.take_hit(9999.0, 1, 9999.0)
@@ -403,6 +413,15 @@ func _check_ranged() -> void:
 	_check_eq(float(enemy.call("_desired_vx", 800.0)), 80.0, "超过上限时向玩家靠近")
 	_check_eq(float(enemy.call("_desired_vx", 100.0)), -80.0, "低于下限时后退")
 	_check_eq(float(enemy.call("_desired_vx", 380.0)), 0.0, "距离带内站定")
+	var ranged_skin: EnemySkin = _find_skin(enemy)
+	_check(ranged_skin != null, "雨鸦挂了程序化皮肤")
+	if ranged_skin != null:
+		_check_eq(ranged_skin.kind, "raven", "雨鸦皮肤类型取表")
+		_check_eq(
+			ranged_skin.palette.get("accent"),
+			Color(0.95, 0.55, 0.16),
+			"雨鸦重点色取表"
+		)
 
 	var target := Node2D.new()
 	target.global_position = enemy.global_position + Vector2(350.0, 0.0)
@@ -452,6 +471,15 @@ func _check_boss() -> void:
 	_check_eq(int(boss.phase), 1, "初始为第一阶段")
 	_check_eq(boss._combo_size(), Vector2(120.0, 160.0), "三连斩判定用 combo_height")
 	_check_eq(boss._jump_size(), Vector2(280.0, 180.0), "跳劈判定用 jump_height")
+	var boss_skin: EnemySkin = _find_skin(boss)
+	_check(boss_skin != null, "Boss 挂了程序化皮肤")
+	if boss_skin != null:
+		_check_eq(boss_skin.kind, "warden", "Boss 皮肤类型取表")
+		_check_eq(
+			boss_skin.palette.get("accent"),
+			Color(0.8, 0.44, 1.0),
+			"Boss 皮肤重点色取表"
+		)
 
 	# 600 → 350 = 58.3%，越过 66% 阈值 → 进二阶段并无敌
 	boss.take_hit(250.0, 1, 0.0)
@@ -683,6 +711,17 @@ func _check_debug() -> void:
 
 
 # ---------------- 测试辅助 ----------------
+## 视觉子树里找程序化皮肤节点（各敌人场景结构相同，都挂在 Visual 下）
+func _find_skin(body: Node) -> EnemySkin:
+	var visual := body.get_node_or_null("Visual")
+	if visual == null:
+		return null
+	for child in visual.get_children():
+		if child is EnemySkin:
+			return child
+	return null
+
+
 ## 默认表里的每个键，实际数据（JSON 合并结果）都必须同类型同值
 func _same_value(actual: Variant, defaults: Variant) -> bool:
 	if typeof(defaults) == TYPE_DICTIONARY:
