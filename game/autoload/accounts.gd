@@ -37,6 +37,10 @@ func user_id() -> String:
 	return _user_id
 
 
+func email() -> String:
+	return _email
+
+
 func choose_guest() -> void:
 	if not has_identity():
 		_guest = true
@@ -96,6 +100,22 @@ func logout() -> String:
 	return str(reply.get("error", ""))
 
 
+## 删除账号：服务端确认成功后清空本地身份。空字符串表示成功。
+func delete_account() -> String:
+	if _session_token.is_empty():
+		return "尚未登录。"
+	var reply := await _post("/delete-user", {}, _session_token)
+	var problem: String = reply["error"]
+	if not problem.is_empty():
+		return problem
+	if reply["data"].get("success") != true:
+		return RESPONSE_ERROR
+	_session_token = ""
+	_email = ""
+	_user_id = ""
+	return ""
+
+
 func _post(path: String, fields: Dictionary, bearer := "") -> Dictionary:
 	var headers := PackedStringArray(["Origin: " + _origin, "Content-Type: application/json"])
 	if not bearer.is_empty():
@@ -143,5 +163,9 @@ func _error_text(code: String) -> String:
 			return "验证码错误或已使用，请检查后重试。"
 		"OTP_EXPIRED", "TOO_MANY_ATTEMPTS":
 			return "验证码已失效，请重新获取。"
+		"SESSION_EXPIRED":
+			return "登录已超过 24 小时，请退出后重新登录再删除。"
+		"FAILED_TO_DELETE_USER":
+			return "账号删除失败，请重试。"
 		_:
 			return "账号服务暂时无法处理请求，请重试。"

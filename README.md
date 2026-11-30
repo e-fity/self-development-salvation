@@ -44,6 +44,8 @@
 │  ├─ 代码审查报告.md
 │  ├─ 工程规范.md
 │  ├─ 代码规约.md
+│  ├─ 隐私政策.md
+│  ├─ 服务条款.md
 │  └─ 迭代计划.md
 ├─ tools/
 │  ├─ check.py             # 门禁：静态检查 + 可选 Godot 冒烟
@@ -151,7 +153,7 @@ python tools/check.py --godot  # 追加资源导入、冒烟测试和关卡/标�
 
 `--godot` 会先导入资源，可以从无缓存的检出目录直接运行。Godot 路径优先用 `--godot-bin`，其次用 `GODOT_BIN`，两者均未设置时使用 PATH。无法运行 Godot 时检查失败。失败时输出失败项（冒烟失败会带具体断言）、引擎错误行和复现命令，完整日志留在 `_backup/check-godot.log`（已忽略）。
 
-运行 `git config core.hooksPath .githooks` 启用提交前静态检查。GitHub Actions 的 `check` 在推送与 PR 上跑静态检查、Godot 冒烟（资源导入 + 冒烟断言 + 关卡/标题场景）和账号服务回归（独立临时库的 3 个 HTTP 用例），与本地 `--godot` 同一条命令；打 tag 时 Godot 部分由 `release` 在导出前执行，`check` 自动跳过以免重复。Godot 由 `.github/actions/setup-godot` 统一下载并缓存。提交前的自审条件见[工程规范](docs/工程规范.md#12-提交前检查清单)。
+运行 `git config core.hooksPath .githooks` 启用提交前静态检查。GitHub Actions 的 `check` 在推送与 PR 上跑静态检查、Godot 冒烟（资源导入 + 冒烟断言 + 关卡/标题场景）和账号服务回归（独立临时库的 4 个 HTTP 用例），与本地 `--godot` 同一条命令；打 tag 时 Godot 部分由 `release` 在导出前执行，`check` 自动跳过以免重复。Godot 由 `.github/actions/setup-godot` 统一下载并缓存。提交前的自审条件见[工程规范](docs/工程规范.md#12-提交前检查清单)。
 
 真窗口自动验收（开窗、注入按键、截图、采帧率，约 40 秒）：
 
@@ -187,6 +189,8 @@ echo $LASTEXITCODE    # 0 = 44 项全过，截图与 auto_accept.json 在 $SALVA
 ## 本地账号服务
 
 首次打开标题页先选择「登录 / 注册」或「访客进入」。选择身份后，标题页显示「开始游戏」「继续」和「雨巷试炼」。同一次游戏进程内回到标题页会记住本次选择。登录后使用该账号的独立存档；标题页的「退出登录」会清空本地会话并回到访客存档。
+
+登录账号后还可以「导出账号数据」和「删除账号」。导出会把账号 ID、邮箱和当前存档写到存档目录下的 `account-export.json`；删除会调用账号服务删除账号与全部会话，并清理该邮箱的测试验证码邮件，成功后回到访客身份。删除要求登录会话在 24 小时内，超时会提示重新登录；本地存档目录不会自动删除。隐私与条款见[隐私政策](docs/隐私政策.md)和[服务条款](docs/服务条款.md)。
 
 本机测试账号时，先在仓库根目录运行 `npm.cmd --prefix server/accounts start`。在游戏里填邮箱并点「发送验证码」，然后点「打开测试收件箱」，在最新邮件 JSON 中找 `otp`。把 6 位验证码填回游戏，点「登录 / 注册」。首次验证会创建账号。访客进入可直接在本机游玩。接口和服务配置见[账号服务说明](server/accounts/README.md)。
 

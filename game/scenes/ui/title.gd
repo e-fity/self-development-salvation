@@ -11,6 +11,7 @@ const FALLBACK_VERSION := "0.2.0"
 var _continue_btn: Button
 var _start_btn: Button
 var _trial_btn: Button
+var _settings_btn: Button
 var _settings_open := false
 var _account_form: VBoxContainer
 var _game_menu: VBoxContainer
@@ -21,8 +22,12 @@ var _request_code_btn: Button
 var _verify_code_btn: Button
 var _guest_btn: Button
 var _logout_btn: Button
+var _export_btn: Button
+var _delete_btn: Button
 var _mailbox_btn: Button
 var _account_status: Label
+var _menu_status: Label
+var _delete_dialog: ConfirmationDialog
 var _account_busy := false
 
 
@@ -93,6 +98,15 @@ func _build() -> void:
 	_identity_label.add_theme_font_size_override("font_size", 20)
 	_game_menu.add_child(_identity_label)
 
+	_menu_status = Label.new()
+	_menu_status.custom_minimum_size = Vector2(560, 0)
+	_menu_status.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_menu_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu_status.add_theme_font_size_override("font_size", 17)
+	_menu_status.add_theme_color_override("font_color", Color(0.62, 0.70, 0.84))
+	_game_menu.add_child(_menu_status)
+
 	_start_btn = _make_button("开始游戏", 26, Color(0.184, 0.42, 0.847))
 	_start_btn.pressed.connect(_on_start)
 	_game_menu.add_child(_start_btn)
@@ -105,14 +119,24 @@ func _build() -> void:
 	_trial_btn.pressed.connect(_on_trial)
 	_game_menu.add_child(_trial_btn)
 
-	var settings_btn := _make_button("设置", 22, Color(0.16, 0.18, 0.24))
-	settings_btn.pressed.connect(_on_settings)
-	_game_menu.add_child(settings_btn)
+	_settings_btn = _make_button("设置", 22, Color(0.16, 0.18, 0.24))
+	_settings_btn.pressed.connect(_on_settings)
+	_game_menu.add_child(_settings_btn)
 
 	_logout_btn = _make_button("退出登录", 20, Color(0.20, 0.15, 0.19))
 	_logout_btn.custom_minimum_size = Vector2(360, 50)
 	_logout_btn.pressed.connect(_on_logout)
 	_game_menu.add_child(_logout_btn)
+
+	_export_btn = _make_button("导出账号数据", 18, Color(0.16, 0.22, 0.30))
+	_export_btn.custom_minimum_size = Vector2(360, 46)
+	_export_btn.pressed.connect(_on_export_data)
+	_game_menu.add_child(_export_btn)
+
+	_delete_btn = _make_button("删除账号", 18, Color(0.34, 0.14, 0.16))
+	_delete_btn.custom_minimum_size = Vector2(360, 46)
+	_delete_btn.pressed.connect(_on_delete_account)
+	_game_menu.add_child(_delete_btn)
 
 	var quit := _make_button("退出", 22, Color(0.16, 0.18, 0.24))
 	quit.pressed.connect(func() -> void: get_tree().quit())
@@ -184,12 +208,29 @@ func _refresh_identity_menu() -> void:
 	_account_form.visible = not chosen
 	_game_menu.visible = chosen
 	if chosen:
+		var account := Accounts.has_account()
 		_identity_label.text = Accounts.identity_text()
-		_logout_btn.visible = Accounts.has_account()
+		_logout_btn.visible = account
+		_export_btn.visible = account
+		_delete_btn.visible = account
+		_menu_status.text = ""
 		_report_state()
 		_start_btn.grab_focus()
 	else:
 		_email_field.grab_focus()
+
+
+func _set_menu_busy(busy: bool) -> void:
+	_start_btn.disabled = busy
+	_trial_btn.disabled = busy
+	_settings_btn.disabled = busy
+	_logout_btn.disabled = busy
+	_export_btn.disabled = busy
+	_delete_btn.disabled = busy
+	if busy:
+		_continue_btn.disabled = true
+	else:
+		_report_state()
 
 
 func _set_account_busy(busy: bool) -> void:
@@ -269,6 +310,67 @@ func _on_logout() -> void:
 	Settings.apply()
 	_account_status.text = "已退出登录。"
 	_refresh_identity_menu()
+
+
+func _on_export_data() -> void:
+	if _account_busy or not Accounts.has_account():
+		return
+	var payload := {
+		"exported_at": Time.get_datetime_string_from_system(true),
+		"account": {"id": Accounts.user_id(), "email": Accounts.email()},
+		"save": Save.data,
+	}
+	var path := Save.abs_save_path().get_base_dir().path_join("account-export.json")
+	if not DirAccess.dir_exists_absolute(path.get_base_dir()):
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_menu_status.text = "导出失败：无法写入账号数据。"
+		return
+	file.store_string(JSON.stringify(payload, "  "))
+	file.close()
+	_menu_status.text = "已导出到 " + path
+
+
+func _on_delete_account() -> void:
+	if _account_busy or not Accounts.has_account() or _delete_dialog != null:
+		return
+	_delete_dialog = ConfirmationDialog.new()
+	_delete_dialog.title = "删除账号"
+	_delete_dialog.dialog_text = "将永久删除账号及其登录会话，无法撤销。\n本地存档不会自动删除。"
+	_delete_dialog.ok_button_text = "永久删除"
+	_delete_dialog.cancel_button_text = "取消"
+	_delete_dialog.confirmed.connect(_on_delete_confirmed)
+	_delete_dialog.canceled.connect(_on_delete_canceled)
+	add_child(_delete_dialog)
+	_delete_dialog.popup_centered(Vector2i(620, 220))
+
+
+func _on_delete_confirmed() -> void:
+	if _delete_dialog != null:
+		_delete_dialog.queue_free()
+		_delete_dialog = null
+	_account_busy = true
+	_set_menu_busy(true)
+	_menu_status.text = "正在删除账号…"
+	var problem := await Accounts.delete_account()
+	if not is_inside_tree():
+		return
+	_account_busy = false
+	_set_menu_busy(false)
+	if problem.is_empty():
+		Save.set_profile("")
+		Settings.apply()
+		_account_status.text = "账号已删除，已回到访客身份。"
+		_refresh_identity_menu()
+	else:
+		_menu_status.text = problem
+
+
+func _on_delete_canceled() -> void:
+	if _delete_dialog != null:
+		_delete_dialog.queue_free()
+		_delete_dialog = null
 
 
 func _on_open_mailbox() -> void:
@@ -360,7 +462,7 @@ func _on_settings_closed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _settings_open or not Accounts.has_identity():
+	if _settings_open or _delete_dialog != null or not Accounts.has_identity():
 		return
 	if get_viewport().gui_get_focus_owner() != null:
 		return

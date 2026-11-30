@@ -16,6 +16,7 @@
 - 发布：Godot 版本收敛到 `tools/godot-version.txt`，编辑器与导出模板按 `tools/godot-sha256.txt` 校验；导出后由 `windows-latest` 启动一次 exe 冒烟，失败则不附到 Release。
 - 发布：exe 写入 `file_version` / `product_version`（0.2.0.0）；配置 `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secret 时用 osslsigncode 做 Authenticode 签名，未配置则跳过。
 - 账号：登录后使用按账号 id 隔离的存档目录，访客存档保持不变；标题页新增「退出登录」，退出后回到访客存档并清空本地会话。
+- 账号：标题页新增「导出账号数据」和「删除账号」。导出把账号 ID、邮箱与当前存档写到 `account-export.json`；删除会清理该邮箱的测试验证码邮件并失效全部会话，成功后回到访客身份，本地存档目录保留。
 
 ### 修复
 

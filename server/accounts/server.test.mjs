@@ -126,6 +126,31 @@ test("rejects invalid codes, applies rate limits, and separates email accounts",
     }
 });
 
+test("deletes the signed-in account and invalidates its session", async (t) => {
+    const directory = await fixture(t);
+    const service = await startAccountServer({ directory, port: 0 });
+    try {
+        const email = "delete@example.test";
+        const identity = await signIn(service, email, await requestCode(service, email));
+        const removed = await request(service, "/delete-user", {
+            body: {},
+            token: identity.token,
+        });
+        assert.equal(removed.status, 200);
+        assert.equal((await removed.json()).success, true);
+        assert.equal(
+            await (await request(service, SESSION, { token: identity.token })).json(),
+            null,
+        );
+        assert.deepEqual(await readdir(service.inbox), []);
+
+        const recreated = await signIn(service, email, await requestCode(service, email));
+        assert.notEqual(recreated.user.id, identity.user.id);
+    } finally {
+        await service.server[Symbol.asyncDispose]();
+    }
+});
+
 test("rejects requests from a different origin and expires unused codes", async (t) => {
     const directory = await fixture(t);
     const service = await startAccountServer({ directory, port: 0 });

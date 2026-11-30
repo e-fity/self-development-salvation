@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -19,6 +19,7 @@ const ROUTES = new Set([
     "POST /api/auth/sign-in/email-otp",
     "GET /api/auth/get-session",
     "POST /api/auth/sign-out",
+    "POST /api/auth/delete-user",
 ]);
 
 async function loadSecret(directory) {
@@ -60,6 +61,25 @@ export async function startAccountServer({ directory = DATA_DIR, port = PORT } =
             database,
             telemetry: { enabled: false },
             rateLimit: { enabled: true, storage: "database" },
+            user: {
+                deleteUser: {
+                    enabled: true,
+                    async afterDelete(user) {
+                        const names = await readdir(inbox).catch(() => []);
+                        for (const name of names) {
+                            const path = join(inbox, name);
+                            try {
+                                const message = JSON.parse(await readFile(path, "utf8"));
+                                if (message.email === user.email) {
+                                    await rm(path, { force: true });
+                                }
+                            } catch {
+                                // 忽略无法解析的测试邮件，删除账号本身已完成
+                            }
+                        }
+                    },
+                },
+            },
             advanced: { ipAddress: { ipAddressHeaders: ["x-salvation-client-ip"] } },
             hooks: {
                 before: createAuthMiddleware(async (context) => {
