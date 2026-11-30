@@ -47,7 +47,8 @@
 │  ├─ docs/                # PRD / 评审 DOCX 生成、编辑器截图标注
 │  ├─ assets/              # 立绘抠图、占位音效生成
 │  └─ archive/             # 已执行的一次性 codemod（仅留档，不再运行）
-├─ .github/workflows/       # CI：只跑静态门禁（不需要 Godot）
+├─ .github/actions/        # setup-godot：下载并缓存 Godot（CI 复用）
+├─ .github/workflows/      # CI：静态检查、Godot 冒烟、账号服务回归与 Windows 导出
 ├─ .githooks/pre-commit    # 提交前静态门禁（需 git config core.hooksPath .githooks）
 ├─ LICENSE                 # 代码许可（MIT）
 ├─ NOTICE.md               # 素材与文档的版权声明
@@ -130,8 +131,7 @@ python tools/check.py          # Python / JSON / 文本卫生 / GDScript 基础�
 python tools/check.py --godot  # 追加冒烟测试与 level/title 场景
 ```
 
-仓库自带 `.githooks/pre-commit`，启用后每次提交自动跑 `--fast`：`git config core.hooksPath .githooks`。
-GitHub Actions 只跑 `python tools/check.py`（静态 12 项，不需要 Godot）；带 Godot 的冒烟与场景回归仍在本地跑。
+运行 `git config core.hooksPath .githooks` 启用提交前静态检查。GitHub Actions 的 `check` 在推送与 PR 上跑静态检查、Godot 冒烟（资源导入 + 冒烟断言 + 关卡/标题场景）和账号服务回归（独立临时库的 3 个 HTTP 用例），与本地 `--godot` 同一条命令；打 tag 时 Godot 部分由 `release` 在导出前执行，`check` 自动跳过以免重复。Godot 由 `.github/actions/setup-godot` 统一下载并缓存。提交前的自审条件见[工程规范](docs/工程规范.md#12-提交前检查清单)。
 
 真窗口自动验收（开窗、注入按键、截图、采帧率，约 40 秒）：
 

@@ -1,0 +1,41 @@
+name: Setup Godot
+description: 下载并缓存 Godot 编辑器（只含编辑器，不含约 1GB 的导出模板）
+
+inputs:
+  version:
+    description: Godot 版本号，与 godot-builds 的 tag 一致，例如 4.7.2-stable
+    required: false
+    default: 4.7.2-stable
+
+outputs:
+  godot_bin:
+    description: Godot 可执行文件的绝对路径
+    value: ${{ steps.install.outputs.godot_bin }}
+
+runs:
+  using: composite
+  steps:
+    # 缓存的是解压后的可执行文件：命中时约 1 秒，未命中才下载约 120MB
+    - name: Cache Godot
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/godot
+        key: godot-${{ runner.os }}-${{ inputs.version }}
+
+    - name: Download Godot
+      id: install
+      shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        dir="$HOME/.cache/godot/$GODOT_VERSION"
+        bin="$dir/Godot_v${GODOT_VERSION}_linux.x86_64"
+        if [ ! -x "$bin" ]; then
+          mkdir -p "$dir"
+          url="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/godot.zip" "$url"
+          unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$dir"
+          chmod +x "$bin"
+        fi
+        echo "godot_bin=$bin" >> "$GITHUB_OUTPUT"

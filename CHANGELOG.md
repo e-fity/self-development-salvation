@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### 新增
+
+- CI：推送与 PR 增加 Godot 冒烟 job（资源导入 + 冒烟断言 + 关卡/标题场景），打 tag 时仍由发布流程覆盖；Godot 安装抽成 composite action 并缓存，重复运行省去一次约 120MB 下载。
+- CI：账号服务的 3 个 HTTP 回归用例接入推送与 PR（`npm ci` + `node --test`，独立 `server` job，使用锁文件缓存）。
+
 ### 计划中
 
 - R17：Windows 导出预设与 CI 产物（见 `docs/迭代计划.md`）。

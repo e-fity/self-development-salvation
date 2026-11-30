@@ -4,6 +4,14 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+# 同一分支/PR 连推多次时，只保留最新一次，避免排队浪费 runner 分钟
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   static:
     name: 静态门禁
@@ -18,3 +26,44 @@ jobs:
       # 不需要 Godot：Python 语法、JSON 规范化、文本卫生、GDScript 基础规则
       - name: Run static checks
         run: python tools/check.py
+
+  godot:
+    name: Godot 冒烟
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 打 tag 时由 release.yml 跑同一套门禁，这里跳过，避免重复占用 runner
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Godot
+        id: godot
+        uses: ./.github/actions/setup-godot
+
+      # 资源导入 + 冒烟测试（272 条断言）+ 关卡/标题场景各跑若干帧
+      - name: Run Godot checks
+        run: python tools/check.py --godot --godot-bin "${{ steps.godot.outputs.godot_bin }}"
+
+  server:
+    name: 账号服务回归
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: server/accounts/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefix server/accounts --ignore-scripts
+
+      # 独立临时库：注册/重启保持 ID/注销撤销会话、非法与复用验证码/限流/账号隔离、跨源与过期
+      - name: Run HTTP regression
+        run: npm test --prefix server/accounts
