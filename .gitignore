@@ -3,6 +3,10 @@ _backup/
 *.zip
 *.tmp
 
+# ---- 本地账号服务 ----
+/server/accounts/.data/
+/server/accounts/node_modules/
+
 # ---- Python ----
 __pycache__/
 *.py[cod]

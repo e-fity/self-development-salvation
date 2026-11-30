@@ -7,6 +7,12 @@ const KINDS := ["wanderer", "raven", "warden"]
 
 var kind := "wanderer"
 var palette: Dictionary = {}
+var kneeling := false:
+	set(value):
+		if kneeling != value:
+			kneeling = value
+			queue_redraw()
+
 var flash := 0.0:
 	set(value):
 		var clamped := clampf(value, 0.0, 1.0)
@@ -18,6 +24,10 @@ var flash := 0.0:
 
 var _time := 0.0
 var _base_y := 0.0
+var _step_phase := 0.0
+var _stride := 0.0
+var _body_lean := 0.0
+var _weapon_swing := 0.0
 
 
 func _ready() -> void:
@@ -31,6 +41,28 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	position.y = _base_y + sin(_time * 2.1) * 1.6
+
+
+## 走步、举刀和受击姿态由小怪现有状态驱动。
+func animate_motion(delta: float, pace: float, windup: float, strike: float) -> void:
+	_step_phase = fposmod(_step_phase + delta * TAU * 2.2 * absf(pace), TAU)
+	var stride := lerpf(_stride, sin(_step_phase) * pace, 1.0 - exp(-25.0 * delta))
+	var lean := 0.10 * pace - 0.23 * windup + 0.32 * strike - 0.16 * flash
+	var swing := 0.50 * windup - 1.05 * strike
+	if absf(stride - _stride) + absf(lean - _body_lean) + absf(swing - _weapon_swing) < 0.004:
+		return
+	_stride = stride
+	_body_lean = lean
+	_weapon_swing = swing
+	queue_redraw()
+
+
+func _joint(pivot: Vector2, angle: float, offset := Vector2.ZERO) -> Transform2D:
+	return Transform2D(angle, pivot - pivot.rotated(angle) + offset)
+
+
+func _footstep(pivot: Vector2, step: float) -> void:
+	draw_set_transform_matrix(_joint(pivot, step * 0.39, Vector2(0, -maxf(0.0, step) * 8.0)))
 
 
 ## 从 JSON 的 skin/palette 段读颜色，缺项或格式不对时用默认值
@@ -100,11 +132,15 @@ func _draw_wanderer() -> void:
 	var accent: Color = palette.get("accent", Color(0.88, 0.64, 0.30))
 	var trim: Color = palette.get("trim", Color(0.55, 0.42, 0.32))
 	_shadow(52.0)
-	# 腿与靴子
+	# 两条腿以髋部为支点交替摆动。
+	_footstep(Vector2(-11, -74), _stride)
 	_poly([Vector2(-17, -74), Vector2(-4, -74), Vector2(-6, -6), Vector2(-19, -6)], secondary)
-	_poly([Vector2(4, -74), Vector2(17, -74), Vector2(19, -6), Vector2(6, -6)], secondary)
 	_poly([Vector2(-21, -8), Vector2(-4, -8), Vector2(-4, 0), Vector2(-22, 0)], trim)
+	_footstep(Vector2(11, -74), -_stride)
+	_poly([Vector2(4, -74), Vector2(17, -74), Vector2(19, -6), Vector2(6, -6)], secondary)
 	_poly([Vector2(4, -8), Vector2(21, -8), Vector2(22, 0), Vector2(4, 0)], trim)
+	var torso := _joint(Vector2(0, -74), _body_lean)
+	draw_set_transform_matrix(torso)
 	# 破旧外套：上身宽、下摆散开
 	_poly([
 		Vector2(-30, -152), Vector2(30, -152), Vector2(24, -84),
@@ -117,8 +153,10 @@ func _draw_wanderer() -> void:
 	draw_line(Vector2(-24, -92), Vector2(22, -92), _tint(accent), 3.0)
 	# 双臂：一只手握着短刃
 	_poly([Vector2(-34, -146), Vector2(-26, -142), Vector2(-32, -96), Vector2(-40, -100)], primary)
+	draw_set_transform_matrix(torso * _joint(Vector2(30, -144), _weapon_swing))
 	_poly([Vector2(26, -142), Vector2(34, -146), Vector2(40, -100), Vector2(32, -96)], primary)
 	_poly([Vector2(36, -112), Vector2(62, -120), Vector2(64, -114), Vector2(38, -104)], trim)
+	draw_set_transform_matrix(torso)
 	# 兜帽下的头与一只发光眼
 	draw_circle(Vector2(0, -168), 20.0, _tint(secondary))
 	_poly([Vector2(-22, -168), Vector2(0, -196), Vector2(22, -168)], primary)
@@ -126,6 +164,7 @@ func _draw_wanderer() -> void:
 	draw_circle(Vector2(7, -170), 11.0, Color(accent.r, accent.g, accent.b, 0.18))
 	# 拖在背后的围巾
 	_poly([Vector2(-18, -150), Vector2(-34, -142), Vector2(-58, -128), Vector2(-46, -136)], trim)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_raven() -> void:
@@ -134,9 +173,12 @@ func _draw_raven() -> void:
 	var accent: Color = palette.get("accent", Color(0.94, 0.54, 0.14))
 	var trim: Color = palette.get("trim", Color(0.43, 0.66, 0.78))
 	_shadow(46.0)
-	# 细腿
+	# 细腿随逼近或后撤交替摆动。
+	_footstep(Vector2(-7, -52), _stride)
 	_poly([Vector2(-11, -52), Vector2(-3, -52), Vector2(-5, -4), Vector2(-13, -4)], secondary)
+	_footstep(Vector2(7, -52), -_stride)
 	_poly([Vector2(3, -52), Vector2(11, -52), Vector2(13, -4), Vector2(5, -4)], secondary)
+	draw_set_transform_matrix(_joint(Vector2(0, -52), _body_lean))
 	# 肩部羽饰：三根向下的羽片，让雨鸦与近战杂兵一眼可分
 	for i in 3:
 		var x0 := -30.0 + 30.0 * float(i)
@@ -162,6 +204,7 @@ func _draw_raven() -> void:
 	draw_circle(Vector2(8, -164), 12.0, Color(accent.r, accent.g, accent.b, 0.22))
 	# 背后垂下的布条
 	_poly([Vector2(-18, -140), Vector2(-28, -104), Vector2(-22, -70), Vector2(-14, -108)], secondary)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_warden() -> void:
@@ -170,6 +213,8 @@ func _draw_warden() -> void:
 	var accent: Color = palette.get("accent", Color(0.78, 0.42, 1.0))
 	var trim: Color = palette.get("trim", Color(0.62, 0.58, 0.70))
 	_shadow(96.0)
+	if kneeling:
+		draw_set_transform(Vector2(0, -5), 0.0, Vector2(1.0, 0.72))
 	# 披风：从肩部拖到地面，边缘有锯齿
 	_poly([
 		Vector2(-58, -226), Vector2(58, -226), Vector2(74, -150),
@@ -178,9 +223,21 @@ func _draw_warden() -> void:
 		Vector2(-34, -22), Vector2(-56, -46), Vector2(-74, -30),
 		Vector2(-92, -52), Vector2(-72, -156),
 	], secondary)
-	# 腿
-	_poly([Vector2(-30, -110), Vector2(-8, -110), Vector2(-10, -6), Vector2(-34, -6)], secondary)
-	_poly([Vector2(8, -110), Vector2(30, -110), Vector2(34, -6), Vector2(10, -6)], secondary)
+	draw_set_transform(Vector2.ZERO)
+	if kneeling:
+		_poly([
+			Vector2(-25, -66), Vector2(-3, -63), Vector2(16, -10),
+			Vector2(9, -3), Vector2(-46, -3), Vector2(-46, -15), Vector2(-10, -17),
+		], secondary)
+		_poly([
+			Vector2(12, -69), Vector2(58, -57), Vector2(52, -15),
+			Vector2(72, -12), Vector2(72, -3), Vector2(34, -3),
+			Vector2(39, -45), Vector2(17, -46),
+		], trim)
+		draw_set_transform(Vector2(8, 46), 0.06)
+	else:
+		_poly([Vector2(-30, -110), Vector2(-8, -110), Vector2(-10, -6), Vector2(-34, -6)], secondary)
+		_poly([Vector2(8, -110), Vector2(30, -110), Vector2(34, -6), Vector2(10, -6)], secondary)
 	# 躯干与胸甲
 	_poly([Vector2(-46, -224), Vector2(46, -224), Vector2(36, -108), Vector2(-36, -108)], primary)
 	_poly([Vector2(-30, -208), Vector2(30, -208), Vector2(22, -132), Vector2(-22, -132)], trim)
@@ -199,3 +256,4 @@ func _draw_warden() -> void:
 	# 胸口能量核心
 	draw_circle(Vector2(0, -180), 7.0, _tint(accent))
 	draw_circle(Vector2(0, -180), 16.0, Color(accent.r, accent.g, accent.b, 0.16))
+	draw_set_transform(Vector2.ZERO)

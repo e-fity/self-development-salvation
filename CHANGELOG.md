@@ -7,10 +7,20 @@
 
 ### 新增
 
+- 标题页加入邮箱验证码登录／注册和访客入口。选择身份后可开始、继续或进入雨巷试炼。
+- 夜巡血条下方显示架势条。打满后中断招式，夜巡跪地并进入 1.6 秒破防窗口。
+- 蓝橙增加跑跳、落地、闪避和挥刀姿态。近战小怪增加步态、举刀与挥刀，雨鸦增加步态和开火后坐。
+- 雨巷试炼加入清场选房和夜巡终战，可从标题页进入。残巷的余烬让逆鳞命中后刷新闪避，断桥的雷痕让橙闪命中后接一次地面第三段重斩。
 - CI：推送与 PR 增加 Godot 冒烟 job（资源导入 + 冒烟断言 + 关卡/标题场景），打 tag 时仍由发布流程覆盖；Godot 安装抽成 composite action 并缓存，重复运行省去一次约 120MB 下载。
 - CI：账号服务的 3 个 HTTP 回归用例接入推送与 PR（`npm ci` + `node --test`，独立 `server` job，使用锁文件缓存）。
 - 发布：Godot 版本收敛到 `tools/godot-version.txt`，编辑器与导出模板按 `tools/godot-sha256.txt` 校验；导出后由 `windows-latest` 启动一次 exe 冒烟，失败则不附到 Release。
 - 发布：exe 写入 `file_version` / `product_version`（0.2.0.0）；配置 `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secret 时用 osslsigncode 做 Authenticode 签名，未配置则跳过。
+- 账号：登录后使用按账号 id 隔离的存档目录，访客存档保持不变；标题页新增「退出登录」，退出后回到访客存档并清空本地会话。
+
+### 修复
+
+- 门禁：`check.py --godot` 失败时列出失败断言、引擎错误行、复现命令和完整日志路径，不再只回显日志末尾 6 行；日志固定写到 `_backup/check-godot.log`。
+- 夜巡切阶段时取消旧招式，暂停时冻结出招与破防计时。
 
 ### 计划中
 

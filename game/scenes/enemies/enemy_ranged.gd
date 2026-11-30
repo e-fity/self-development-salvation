@@ -38,6 +38,7 @@ var _facing := 1
 var _lean := 0.0
 var _move_vx := 0.0
 var _muzzle: Polygon2D
+var _shot_recoil := 0.0
 var _player: Node2D
 var _skin: EnemySkin
 
@@ -104,9 +105,9 @@ func _desired_vx(dx: float) -> float:
 	return 0.0
 
 
-func take_hit(dmg: float, dir: int, force: float) -> void:
+func take_hit(dmg: float, dir: int, force: float) -> bool:
 	if _dead:
-		return
+		return false
 	hp -= dmg
 	_knockback = dir * force
 	_flash = flash_time
@@ -120,6 +121,17 @@ func take_hit(dmg: float, dir: int, force: float) -> void:
 	print("[雨鸦] 本段打了 %.0f，剩余 %.0f / %.0f" % [dmg, maxf(hp, 0.0), max_hp])
 	if hp <= 0.0:
 		_die()
+	return dmg > 0.0
+
+
+func _process(delta: float) -> void:
+	var pace := clampf(velocity.x * _facing / maxf(move_speed, 1.0), -1.0, 1.0)
+	if not is_on_floor() or _dead or _stagger > 0.0:
+		pace = 0.0
+	var windup := 1.0 - _windup / maxf(windup_time, 0.01) if _winding else 0.0
+	_muzzle.position.x = -18.0 * _shot_recoil
+	_skin.animate_motion(delta, pace, windup, -_shot_recoil)
+	_shot_recoil = move_toward(_shot_recoil, 0.0, delta / 0.16)
 
 
 func _physics_process(delta: float) -> void:
@@ -215,6 +227,7 @@ func _fire(player: Node2D) -> void:
 	host.add_child(shot)
 	shot.global_position = muzzle
 	shot.call("setup", dir, projectile_speed, damage, projectile_radius)
+	_shot_recoil = 1.0
 	Audio.play_varied("swing_heavy", -14.0)
 
 

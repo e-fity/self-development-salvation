@@ -1,0 +1,185 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/rain_trial.gd" id="1_trial"]
+[ext_resource type="PackedScene" path="res://scenes/levels/trial_arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="5_pause"]
+[ext_resource type="Script" path="res://scenes/ui/debug_panel.gd" id="6_debug"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge"]
+size = Vector2(320, 18)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]
+content_margin_left = 36.0
+content_margin_top = 30.0
+content_margin_right = 36.0
+content_margin_bottom = 30.0
+bg_color = Color(0.07, 0.092, 0.137, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.31, 0.61, 0.68, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="RainTrial" type="Node2D" groups=["level"]]
+script = ExtResource("1_trial")
+
+[node name="Entry" parent="." instance=ExtResource("2_arena")]
+
+[node name="Melee1" type="Marker2D" parent="Entry"]
+position = Vector2(-45, 0)
+
+[node name="Melee2" type="Marker2D" parent="Entry"]
+position = Vector2(265, 0)
+
+[node name="Alley" parent="." instance=ExtResource("2_arena")]
+modulate = Color(0.87, 1.0, 1.0, 1)
+position = Vector2(3400, 0)
+
+[node name="Melee1" type="Marker2D" parent="Alley"]
+position = Vector2(-30, 0)
+
+[node name="Ranged1" type="Marker2D" parent="Alley"]
+position = Vector2(370, 0)
+
+[node name="Roof" parent="." instance=ExtResource("2_arena")]
+modulate = Color(1.0, 0.86, 0.87, 1)
+position = Vector2(6800, 0)
+
+[node name="Ledge" type="StaticBody2D" parent="Roof"]
+position = Vector2(210, -140)
+collision_layer = 32
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Roof/Ledge"]
+shape = SubResource("RectangleShape2D_ledge")
+one_way_collision = true
+
+[node name="Surface" type="Polygon2D" parent="Roof/Ledge"]
+color = Color(0.47, 0.36, 0.38, 1)
+polygon = PackedVector2Array(-160, -9, 160, -9, 160, 9, -160, 9)
+
+[node name="Melee1" type="Marker2D" parent="Roof"]
+position = Vector2(-70, 0)
+
+[node name="Melee2" type="Marker2D" parent="Roof"]
+position = Vector2(150, 0)
+
+[node name="Ranged1" type="Marker2D" parent="Roof"]
+position = Vector2(235, -150)
+
+[node name="Ranged2" type="Marker2D" parent="Roof"]
+position = Vector2(454, 0)
+
+[node name="BossRoom" parent="." instance=ExtResource("2_arena")]
+modulate = Color(0.93, 0.84, 1.0, 1)
+position = Vector2(10200, 0)
+
+[node name="BossSpawn" type="Marker2D" parent="BossRoom"]
+position = Vector2(245, 0)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("4_hud")
+
+[node name="TrialStatus" type="Label" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 116.0
+theme_override_colors/font_color = Color(0.74, 0.89, 0.94, 1)
+theme_override_font_sizes/font_size = 21
+
+[node name="ThunderNotice" type="Label" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+offset_left = 24.0
+offset_top = 146.0
+theme_override_colors/font_color = Color(1, 0.82, 0.59, 1)
+theme_override_font_sizes/font_size = 21
+text = "雷痕重斩就绪 · J 地面普攻"
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("5_pause")
+
+[node name="DebugPanel" type="CanvasLayer" parent="."]
+script = ExtResource("6_debug")
+
+[node name="Choice" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 45
+visible = false
+
+[node name="Shade" type="ColorRect" parent="Choice"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.015, 0.028, 0.054, 0.72)
+
+[node name="Dialog" type="PanelContainer" parent="Choice"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -512.0
+offset_top = -204.0
+offset_right = 512.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialog")
+
+[node name="Stack" type="VBoxContainer" parent="Choice/Dialog"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ChoiceTitle" type="Label" parent="Choice/Dialog/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+
+[node name="ChoiceDetail" type="Label" parent="Choice/Dialog/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.78, 0.84, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="RouteButtons" type="HBoxContainer" parent="Choice/Dialog/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="AlleyChoice" type="Button" parent="Choice/Dialog/Stack/RouteButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 25
+
+[node name="RoofChoice" type="Button" parent="Choice/Dialog/Stack/RouteButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_colors/font_color = Color(1, 0.82, 0.59, 1)
+theme_override_font_sizes/font_size = 25
+
+[node name="FightBoss" type="Button" parent="Choice/Dialog/Stack"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+text = "前往夜巡"
+
+[node name="LeaveTrial" type="Button" parent="Choice/Dialog/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 45)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 19
+text = "返回标题"

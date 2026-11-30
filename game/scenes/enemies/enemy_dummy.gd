@@ -94,9 +94,9 @@ func _load_data() -> void:
 
 
 ## 被 player 的判定盒调用
-func take_hit(dmg: float, dir: int, force: float) -> void:
+func take_hit(dmg: float, dir: int, force: float) -> bool:
 	if _dead:
-		return
+		return false
 	hp -= dmg
 	_knockback = dir * force
 	_flash = flash_time
@@ -108,6 +108,16 @@ func take_hit(dmg: float, dir: int, force: float) -> void:
 	print("[木桩] 本段打了 %.0f，剩余 %.0f / %.0f" % [dmg, maxf(hp, 0.0), max_hp])
 	if hp <= 0.0:
 		_die()
+	return dmg > 0.0
+
+
+func _process(delta: float) -> void:
+	var pace := clampf(velocity.x * _facing / maxf(move_speed, 1.0), -1.0, 1.0)
+	if not is_on_floor() or _dead or _flash > 0.0:
+		pace = 0.0
+	var windup := 1.0 - _windup / maxf(windup_time, 0.01) if _winding else 0.0
+	var swing := _slash.modulate.a if _slash.visible else 0.0
+	_skin.animate_motion(delta, pace, windup, swing)
 
 
 func _physics_process(delta: float) -> void:
@@ -189,8 +199,9 @@ func _update_attack(delta: float) -> void:
 		if _windup <= 0.0:
 			_winding = false
 			modulate = Color.WHITE
+			_strike()
 			if in_range and player.has_method("take_damage"):
-				_strike(player, dx)
+				player.take_damage(damage, signi(int(dx)))
 			_atk_cd = attack_cooldown
 	elif _atk_cd <= 0.0 and in_range:
 		_winding = true
@@ -214,8 +225,8 @@ func _hits_player() -> bool:
 	return false
 
 
-## 出手：前冲一小步 + 白弧 + 伤害数字，玩家才「感觉得到被打」
-func _strike(player: Node, dx: float) -> void:
+## 前摇结束即显示挥刀，便于玩家看清闪开后的出手。
+func _strike() -> void:
 	_lean = _facing * 26.0
 	visual.position.x = _lean
 	_slash.visible = true
@@ -224,8 +235,6 @@ func _strike(player: Node, dx: float) -> void:
 	tween.tween_property(_slash, "modulate:a", 0.0, 0.12)
 	tween.tween_callback(func() -> void: _slash.visible = false)
 	Audio.play_varied("swing_heavy", -8.0)
-	# 伤害数字统一由 player.take_damage 负责，这里不再重复飘一个
-	player.take_damage(damage, signi(int(dx)))
 
 
 func _die() -> void:

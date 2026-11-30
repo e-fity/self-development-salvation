@@ -3,7 +3,6 @@ extends Node2D
 ##
 ## 用法（仓库根目录）：
 ##   $env:SALVATION_SHOT_DIR = "$PWD\_backup\shots"
-##   $env:SALVATION_SAVE_DIR = "$PWD\_backup\test-save"
 ##   godot --path game res://tests/auto_accept.tscn --resolution 1280x720
 ##
 ## 退出码：0 = 所有自动断言通过；1 = 有失败项（明细见输出与 auto_accept.json）。
@@ -12,6 +11,9 @@ extends Node2D
 const TITLE_SCENE := "res://scenes/ui/title.tscn"
 const LEVEL_SCENE := "res://scenes/levels/level.tscn"
 const SHOT_FALLBACK := "user://shots"
+const SAVE_FIXTURE := preload("res://tests/save_fixture.gd")
+
+var _save_fixture: DirAccess
 
 var shot_dir := ""
 var fails := 0
@@ -33,6 +35,11 @@ var boss_engaged := false
 var results_shown := false
 
 func _ready() -> void:
+	_save_fixture = SAVE_FIXTURE.isolate()
+	if _save_fixture == null:
+		push_error("无法创建自动验收的临时存档目录")
+		get_tree().quit(1)
+		return
 	shot_dir = OS.get_environment("SALVATION_SHOT_DIR")
 	if shot_dir.is_empty():
 		shot_dir = SHOT_FALLBACK
@@ -61,6 +68,13 @@ func _stage_title() -> void:
 	var title: Node = load(TITLE_SCENE).instantiate()
 	add_child(title)
 	await _wait(0.9)
+	_check(
+		title._account_form.is_visible_in_tree() and not title._start_btn.is_visible_in_tree(),
+		"启动后先选择身份"
+	)
+	await _shot("00_account_entry.png")
+	title._guest_btn.pressed.emit()
+	_check(title._start_btn.is_visible_in_tree(), "选择访客后可以开始游戏")
 	await _shot("01_title.png")
 	title.queue_free()
 	await _wait(0.2)
@@ -255,6 +269,13 @@ func _stage_boss() -> void:
 	var p1: float = samples[maxi(0, int(samples.size() * 0.01) - 1)]
 	_check(fps_avg >= 55.0, "Boss 战平均帧率 ≥55（实测 %.1f）" % fps_avg)
 	_check(p1 >= 30.0, "1%% low ≥30（实测 %.1f）" % p1)
+
+	boss.take_hit(boss.max_posture, 1, 0.0)
+	await _wait(0.1)
+	var hud := level.get_node("HUD")
+	_check(boss.is_staggered(), "命中上限后 Boss 进入破防")
+	_check(hud._boss_posture_label.text == "破防", "Boss 血条下方显示破防")
+	await _shot("10_boss_stagger.png")
 
 func _stage_results() -> void:
 	if boss == null or not is_instance_valid(boss):

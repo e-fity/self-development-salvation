@@ -17,17 +17,27 @@ extends Node2D
 ##   Debug    无敌 / 冻结 AI / 控制台命令 / 秒杀
 ##   Splash   启动页标题与「按任意键」入口
 
+const PLAYER_SCRIPT := preload("res://scenes/player/player.gd")
+const SAVE_FIXTURE := preload("res://tests/save_fixture.gd")
+
+var _save_fixture: DirAccess
 var _passed := 0
 var _failed := 0
 
 
 func _ready() -> void:
+	_save_fixture = SAVE_FIXTURE.isolate()
+	if _save_fixture == null:
+		push_error("无法创建冒烟测试的临时存档目录")
+		get_tree().quit(1)
+		return
 	await get_tree().process_frame
 
 	print("========== 冒烟测试开始 ==========")
 
 	_check_data()
 	_check_save()
+	_check_save_isolation()
 	_check_progress()
 	_check_results()
 	await _check_player()
@@ -35,9 +45,11 @@ func _ready() -> void:
 	await _check_ranged()
 	_check_level()
 	await _check_level_resume()
+	await _check_trial_routes()
 	await _check_title_continue()
 	await _check_splash()
 	await _check_boss()
+	await _check_boss_posture()
 	_check_audio()
 	await _check_debug()
 
@@ -116,10 +128,8 @@ func _check_save() -> void:
 	print("[Save] 存档")
 	var backup: Dictionary = Save.data.duplicate(true)
 
-	# 目录不存在时写档要自动建目录（P2-11）；只删测试目录，避免误删 user://
 	var save_dir := Save.abs_save_path().get_base_dir()
-	if not OS.get_environment("SALVATION_SAVE_DIR").is_empty():
-		_remove_dir_recursive(save_dir)
+	_check(not DirAccess.dir_exists_absolute(save_dir), "首次写档前存档子目录不存在")
 	_check(Save.save_data(), "目录不存在时自动建目录并写档")
 	_check(FileAccess.file_exists(Save.abs_save_path()), "主档已生成")
 
@@ -174,6 +184,44 @@ func _check_save() -> void:
 	_check_eq(String(Save.data.get("best_grade", "")), "A", "评价只升不降")
 	_check_eq(float(Save.data.get("best_time", 0.0)), 120.0, "最快用时取最小")
 
+	Save.data = backup
+	Save.save_data()
+
+
+# ---------------- Save：账号存档隔离（P0-3） ----------------
+func _check_save_isolation() -> void:
+	print("[Save] 账号存档隔离")
+	var backup: Dictionary = Save.data.duplicate(true)
+
+	Save.set_profile("")
+	Save.data = Save.default_data()
+	Save.data["gold"] = 11
+	_check(Save.save_data(), "访客存档写入")
+
+	Save.set_profile("alpha")
+	_check_eq(int(Save.data.get("gold", -1)), 0, "新账号从默认档开始")
+	Save.data["gold"] = 22
+	_check(Save.save_data(), "账号 alpha 存档写入")
+
+	Save.set_profile("beta")
+	_check_eq(int(Save.data.get("gold", -1)), 0, "账号 beta 不读 alpha 的档")
+	Save.data["gold"] = 33
+	Save.save_data()
+
+	Save.set_profile("alpha")
+	_check_eq(int(Save.data.get("gold", -1)), 22, "切回 alpha 读回自己的档")
+	Save.set_profile("beta")
+	_check_eq(int(Save.data.get("gold", -1)), 33, "切回 beta 读回自己的档")
+	Save.set_profile("")
+	_check_eq(int(Save.data.get("gold", -1)), 11, "切回访客读回访客档")
+
+	Save.set_profile("../逃逸")
+	_check(
+		Save.abs_save_path().replace("\\", "/").contains("/accounts/u_"),
+		"不安全账号 id 哈希成安全目录"
+	)
+
+	Save.set_profile("")
 	Save.data = backup
 	Save.save_data()
 
@@ -485,7 +533,7 @@ func _check_boss() -> void:
 	boss.take_hit(250.0, 1, 0.0)
 	_check_eq(float(boss.hp), 350.0, "Boss 受伤扣血")
 	_check_eq(int(boss.phase), 2, "血量过阈值进二阶段")
-	_check(boss._busy, "阶段转换期间锁住出招")
+	_check(boss._invuln and not boss._busy, "阶段转换期间禁止出招")
 	boss.take_hit(50.0, 1, 0.0)
 	_check_eq(float(boss.hp), 350.0, "阶段转换无敌期不吃伤害")
 
@@ -493,6 +541,106 @@ func _check_boss() -> void:
 	_check(not boss._invuln, "转换结束后解除无敌")
 	_check(not boss._busy, "转换结束后解除出招锁")
 
+	boss.queue_free()
+	await get_tree().process_frame
+
+
+func _check_boss_posture() -> void:
+	print("[Boss] 架势与破防")
+	var boss: Node2D = load("res://scenes/enemies/boss.tscn").instantiate()
+	add_child(boss)
+	var has_posture := boss.has_method("posture_ratio")
+	_check(has_posture, "Boss 提供架势进度")
+	if not has_posture:
+		boss.queue_free()
+		return
+
+	boss.gravity = 0.0
+	boss.active = true
+	boss.combo_telegraph = 0.08
+	var player: Node2D = load("res://scenes/player/player.tscn").instantiate()
+	player.position.x = 40.0
+	add_child(player)
+	player.set_physics_process(false)
+	var hud: Node = load("res://scenes/ui/hud.gd").new()
+	hud.boss = boss
+	add_child(hud)
+	await get_tree().physics_frame
+
+	_check_eq(float(boss.max_posture), float(Data.boss["posture"]["max"]), "架势上限取自数值表")
+	_check_eq(float(boss.posture_ratio()), 0.0, "架势初始为空")
+	boss._face(player)
+	boss._choose_attack(player)
+	_check(boss._aim.visible, "三连斩开始前摇")
+
+	get_tree().paused = true
+	await get_tree().create_timer(0.15, true, false, true).timeout
+	_check(boss._aim.visible, "暂停期间前摇不推进")
+	get_tree().paused = false
+
+	boss.take_hit(15.0, 1, 0.0)
+	hud._update_boss()
+	_check_eq(float(boss.posture), 15.0, "有效命中积累架势")
+	_check(
+		is_equal_approx(hud._boss_posture_fill.size.x, 640.0 * boss.posture_ratio()),
+		"HUD 进度跟随架势值"
+	)
+	boss._physics_process(boss.posture_decay_delay)
+	boss._physics_process(0.1)
+	_check(boss.posture < 15.0 and boss.posture > 0.0, "停攻超过延迟后架势逐步回落")
+
+	var player_hp: float = player.hp
+	boss.take_hit(boss.max_posture, 1, 0.0)
+	hud._update_boss()
+	_check(boss.is_staggered() and not boss._busy and not boss._aim.visible, "破防打断三连斩")
+	_check(boss._skin.kneeling, "破防时夜巡跪地")
+	_check_eq(float(boss.posture_ratio()), 1.0, "破防期间架势条保持满格")
+	_check_eq(hud._boss_posture_label.text, "破防", "HUD 提示破防")
+
+	var break_left: float = boss._stagger_left
+	var boss_hp: float = boss.hp
+	boss.take_hit(5.0, 1, 0.0)
+	_check_eq(float(boss.hp), boss_hp - 5.0, "破防窗口仍可造成伤害")
+	_check_eq(float(boss._stagger_left), break_left, "破防期间命中不会延长破防")
+	get_tree().paused = true
+	await get_tree().create_timer(0.15, true, false, true).timeout
+	_check_eq(float(boss._stagger_left), break_left, "暂停期间破防时间不流逝")
+	get_tree().paused = false
+	await get_tree().create_timer(0.15, true, false, true).timeout
+	_check_eq(float(player.hp), player_hp, "被打断的前摇不会结算伤害")
+
+	boss._physics_process(boss.stagger_duration)
+	_check(not boss.is_staggered() and not boss._skin.kneeling, "破防结束后恢复站姿")
+	_check_eq(float(boss.posture_ratio()), 0.0, "恢复后架势清空")
+	boss._physics_process(0.0)
+	_check(boss._busy and boss._aim.visible, "破防后恢复出招")
+	boss.hp = boss.max_hp * float(boss.phase_thresholds[0]) + 4.0
+	boss.take_hit(boss.max_posture, 1, 0.0)
+	_check(boss.phase == 2 and boss._invuln and not boss.is_staggered(), "同一击优先切阶段")
+	_check(not boss._aim.visible and boss.posture == 0.0, "切阶段也取消招式并重置架势")
+	player.position.x = -1000.0
+	boss.active = false
+	await get_tree().create_timer(1.1, true, false, true).timeout
+	_check(not boss._busy and not boss._invuln, "阶段转换后旧招式不会恢复出招锁")
+
+	boss.summon_chance = 0.0
+	boss.jump_telegraph = 0.03
+	boss.jump_air_time = 0.22
+	player.position.x = 400.0
+	boss._choose_attack(player)
+	await get_tree().create_timer(0.10, true, false, true).timeout
+	_check(boss._jumping, "跳劈已起跳")
+	boss.take_hit(boss.max_posture, 1, 0.0)
+	_check(boss.is_staggered() and not boss._jumping, "破防打断空中的跳劈")
+	_check_eq(boss.velocity, Vector2.ZERO, "空中破防停止突进和上升")
+
+	boss.position = Vector2.ZERO
+	player.position.x = 40.0
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	_check_eq(float(player.hp), player_hp, "被打断的跳劈不会补算落点伤害")
+
+	hud.queue_free()
+	player.queue_free()
 	boss.queue_free()
 	await get_tree().process_frame
 
@@ -596,9 +744,169 @@ func _check_level_resume() -> void:
 		_check(controls != null and controls.text.contains("Shift 闪避"), "HUD 常驻提示含闪避键")
 		_check(controls != null and controls.visible, "HUD 常驻提示默认可见")
 
+		var boss: Node2D = scene.get_node("Boss")
+		boss.active = true
+		hud._update_boss()
+		_check(hud._boss_bar.visible and hud._boss_posture_bg.visible, "原关卡开战显示夜巡状态")
+		boss.take_hit(boss.max_hp, 1, 0.0)
+		hud._process(0.0)
+		_check(
+			is_instance_valid(boss) and hud._victory.visible
+				and not hud._boss_bar.visible and not hud._boss_posture_bg.visible,
+			"原关卡夜巡倒下即切换到胜利提示"
+		)
+
 	scene.queue_free()
 	await get_tree().process_frame
 	Save.reset_progress()
+
+
+# ---------------- 雨巷试炼 ----------------
+func _check_trial_routes() -> void:
+	print("[Trial] 清场、路线、强化与结算")
+	var saved: Dictionary = Save.data.duplicate(true)
+	Save.save_progress(0, false)
+	var campaign: Dictionary = Save.data.duplicate(true)
+	var save_hash := FileAccess.get_sha256(Save.abs_save_path())
+
+	for route in 2:
+		var trial: Node = load("res://scenes/levels/rain_trial.tscn").instantiate()
+		add_child(trial)
+		var player: Node2D = trial.get_node("Player")
+		var cooldown: float = player.skill2_cooldown
+		var dash: float = player.dash_mult
+		_check(
+			player.trial_upgrade == PLAYER_SCRIPT.TrialUpgrade.NONE and not player.thunder_ready,
+			"新开试炼无上局强化"
+		)
+		_check_eq(trial._enemies.size(), 2, "雨巷入口有两只敌人")
+		_check_eq(get_tree().get_first_node_in_group("boss"), null, "进入前不生成夜巡")
+		var hud: CanvasLayer = trial.get_node("HUD")
+		var other_boss: Node2D = load("res://scenes/enemies/boss.tscn").instantiate()
+		add_child(other_boss)
+		other_boss.active = true
+		hud._update_boss()
+		_check(not hud._boss_bar.visible, "试炼 HUD 忽略房间外的夜巡")
+		remove_child(other_boss)
+		other_boss.queue_free()
+		_check(not trial._choice.visible, "未清场时隐藏选择界面")
+		trial._enemies[0].take_hit(99999.0, 1, 0.0)
+		trial._process(0.0)
+		_check(not get_tree().paused, "有敌人存活时继续战斗")
+		trial._enemies[1].take_hit(99999.0, 1, 0.0)
+		trial._process(0.0)
+		_check(trial._choice.visible and get_tree().paused, "清场后显示路线并暂停")
+
+		var shot: Node = load("res://scenes/enemies/enemy_projectile.tscn").instantiate()
+		trial.add_child(shot)
+		var button: Button = trial._alley_choice if route == 0 else trial._roof_choice
+		button.pressed.emit()
+		_check(not trial._choice.visible and not get_tree().paused, "选路线后恢复")
+		_check(not shot.is_inside_tree(), "转场清理上一房间的弹丸")
+		_check_eq(trial._enemies.size(), 2 if route == 0 else 4, "路线决定刷怪组合")
+		var room: String = "Alley" if route == 0 else "Roof"
+		var spawn: Marker2D = trial.get_node(room + "/Arrival")
+		_check_eq(player.global_position, spawn.global_position, "进入所选房间")
+		_check_eq(trial.respawn_point, spawn.global_position, "房间入口成为重生点")
+		_check_eq(player.trial_upgrade, PLAYER_SCRIPT.TrialUpgrade.NONE, "路线奖励在清场后生效")
+
+		if route == 0:
+			player.global_position += Vector2(120, 0)
+			player.take_damage(player.max_hp, 1)
+			player._retry_now()
+			_check_eq(player.global_position, spawn.global_position, "试炼阵亡回本房入口")
+
+		for enemy in trial._enemies:
+			enemy.take_hit(99999.0, 1, 0.0)
+		trial._process(0.0)
+		_check(trial._choice.visible and trial._boss_choice.visible, "清场后确认强化")
+		var expected_upgrade := (PLAYER_SCRIPT.TrialUpgrade.EMBERS if route == 0
+				else PLAYER_SCRIPT.TrialUpgrade.THUNDER)
+		_check_eq(player.trial_upgrade, expected_upgrade, "清场发放对应路线强化")
+		_check(
+			player.skill2_cooldown == cooldown and player.dash_mult == dash,
+			"领取强化后保留基础冷却与伤害倍率"
+		)
+		_check(not player.thunder_ready, "领取时未储存雷痕重斩")
+
+		player.hp = 25.0
+		player.energy = 0.0
+		trial._boss_choice.pressed.emit()
+		var boss: Node2D = get_tree().get_first_node_in_group("boss")
+		_check(boss != null and boss.get_parent() == trial, "两条路线都通往夜巡")
+		_check(not get_tree().paused and not trial._choice.visible, "进入 Boss 房后恢复战斗")
+		_check(player.hp == player.max_hp and player.energy == player.max_energy, "神龛回满")
+		_check_eq(player.trial_upgrade, expected_upgrade, "本局强化带进夜巡战")
+		if boss != null:
+			boss.active = true
+			hud._update_boss()
+			_check(
+				hud._boss_bar.visible and hud._boss_posture_bg.visible,
+				"试炼开战显示本房间夜巡的血条与架势"
+			)
+			var targets: Array[Node] = [boss]
+			var no_targets: Array[Node] = []
+			player.dodge_cd = 1.0
+			if route == 0:
+				player._start_skill2()
+				player._apply_hits(no_targets, player.skill2_mult, player.skill2_knockback)
+				_check_eq(player.dodge_cd, 1.0, "余烬在逆鳞打空时不刷新")
+				boss._invuln = true
+				player._apply_hits(targets, player.skill2_mult, player.skill2_knockback)
+				_check_eq(player.dodge_cd, 1.0, "余烬在夜巡无敌时不刷新")
+				boss._invuln = false
+				player._start_skill2()
+				player._apply_hits(targets, player.skill2_mult, player.skill2_knockback)
+				_check_eq(player.dodge_cd, 0.0, "余烬在逆鳞命中夜巡后立即刷新闪避")
+				player._start_dash()
+				player._apply_hits(targets, player.dash_mult, player.dash_knockback)
+				_check(not player.thunder_ready, "残巷的橙闪不会储存重斩")
+			else:
+				player._start_dash()
+				player._apply_hits(no_targets, player.dash_mult, player.dash_knockback)
+				_check(not player.thunder_ready, "雷痕在橙闪打空时不蓄力")
+				boss._invuln = true
+				player._apply_hits(targets, player.dash_mult, player.dash_knockback)
+				_check(not player.thunder_ready, "雷痕在夜巡无敌时不蓄力")
+				boss._invuln = false
+				player._start_dash()
+				player._apply_hits(targets, player.dash_mult, player.dash_knockback)
+				_check(player.thunder_ready, "雷痕在橙闪命中夜巡后储存重斩")
+				trial._process(0.0)
+				_check(trial._thunder_notice.visible, "雷痕重斩就绪时显示提示")
+				player._start_air_attack()
+				_check(player.thunder_ready, "跳攻保留雷痕重斩")
+				player._start_attack(0)
+				_check(
+					player._current_def == player.attacks[2] and not player.thunder_ready,
+					"地面普攻消耗雷痕并打出第三段"
+				)
+				trial._process(0.0)
+				_check(not trial._thunder_notice.visible, "雷痕消耗后隐藏提示")
+				player._start_attack(0)
+				_check_eq(player._atk_index, 0, "雷痕消耗后恢复普通起手")
+				player._start_skill2()
+				player._apply_hits(targets, player.skill2_mult, player.skill2_knockback)
+				_check_eq(player.dodge_cd, 1.0, "断桥的逆鳞不会刷新闪避")
+			player._end_action()
+			boss.take_hit(99999.0, 1, 0.0)
+			hud._process(0.0)
+			_check(
+				is_instance_valid(boss) and hud._victory.visible
+					and not hud._boss_bar.visible and not hud._boss_posture_bg.visible,
+				"试炼夜巡倒下即切换到胜利提示"
+			)
+		await get_tree().create_timer(2.0, true, false, true).timeout
+		_check(trial._finished and get_tree().paused, "击败夜巡后进入试炼结算")
+		_check_eq(Save.data, campaign, "试炼保留原关卡检查点和战绩")
+		_check_eq(FileAccess.get_sha256(Save.abs_save_path()), save_hash, "试炼结算不写入存档")
+
+		get_tree().paused = false
+		trial.queue_free()
+		await get_tree().process_frame
+
+	Save.data = saved
+	Save.save_data()
 
 
 # ---------------- Title：继续按钮（R11） ----------------
@@ -609,7 +917,34 @@ func _check_title_continue() -> void:
 	add_child(title)
 	await get_tree().process_frame
 
+	_check(title._account_form.is_visible_in_tree(), "新启动先显示身份选择")
+	_check(
+		not title._start_btn.is_visible_in_tree() and not title._continue_btn.is_visible_in_tree()
+			and not title._trial_btn.is_visible_in_tree(),
+		"身份选择前隐藏所有游戏入口"
+	)
+	Save.pending_checkpoint = -1
+	Save.save_progress(0, false)
+	var current := get_tree().current_scene
+	title._on_start()
+	title._on_continue()
+	title._on_trial()
+	_check(
+		get_tree().current_scene == current and Save.checkpoint() == 0
+			and Save.pending_checkpoint == -1,
+		"未选身份不能进关，也不会改动检查点"
+	)
+	Save.reset_progress()
+	title._guest_btn.pressed.emit()
+	_check(
+		title._start_btn.is_visible_in_tree() and title._continue_btn.is_visible_in_tree()
+			and title._trial_btn.is_visible_in_tree(),
+		"选择访客后显示三个游戏入口"
+	)
+	_check(not title._logout_btn.is_visible_in_tree(), "访客不显示退出登录")
+
 	var btn: Button = title.get("_continue_btn")
+	_check(not title._trial_btn.disabled, "标题页提供独立雨巷试炼入口")
 	title.call("_report_state")
 	_check(btn.disabled, "没有进度时「继续」禁用")
 
@@ -743,30 +1078,6 @@ func _same_value(actual: Variant, defaults: Variant) -> bool:
 			return false
 		return is_equal_approx(float(actual), float(defaults))
 	return actual == defaults
-
-
-func _remove_dir_recursive(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	var dir := DirAccess.open(path)
-	if dir == null:
-		return
-	var names: Array[String] = []
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if entry != "." and entry != "..":
-			names.append(entry)
-		entry = dir.get_next()
-	dir.list_dir_end()
-
-	for name in names:
-		var full := path.path_join(name)
-		if DirAccess.dir_exists_absolute(full):
-			_remove_dir_recursive(full)
-		else:
-			DirAccess.remove_absolute(full)
-	DirAccess.remove_absolute(path)
 
 
 func _write_text(path: String, text: String) -> void:

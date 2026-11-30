@@ -8,7 +8,7 @@ trim_trailing_whitespace = true
 indent_style = tab
 indent_size = 4
 
-# 脚本、场景、数据表统一用 Tab（Godot 默认）
+# Godot 脚本和场景使用 Tab，JSON 使用 2 空格
 [*.gd]
 indent_style = tab
 indent_size = 4
@@ -33,4 +33,3 @@ indent_size = 4
 [*.md]
 indent_style = space
 indent_size = 2
-trim_trailing_whitespace = false

@@ -1,8 +1,13 @@
 extends CanvasLayer
-## 灰盒 HUD：左上血条 + Boss 血条 + 胜利提示
+## 灰盒 HUD：玩家状态、Boss 血量与架势、胜利提示
 
+const BOSS_SCRIPT := preload("res://scenes/enemies/boss.gd")
 const BAR_W := 314.0
 const BOSS_BAR_W := 640.0
+const BOSS_POSTURE_COLOR := Color(0.92, 0.64, 0.24)
+const BOSS_BREAK_COLOR := Color(1.0, 0.9, 0.58)
+
+@export var boss: BOSS_SCRIPT
 
 var _player: Node
 var _fill: ColorRect
@@ -13,6 +18,9 @@ var _skill_label: Label
 var _boss_bar: ColorRect
 var _boss_bg: ColorRect
 var _boss_label: Label
+var _boss_posture_bg: ColorRect
+var _boss_posture_fill: ColorRect
+var _boss_posture_label: Label
 var _victory: Label
 var _combo_label: Label
 var _controls: Label
@@ -91,6 +99,28 @@ func _ready() -> void:
 	_boss_label.visible = false
 	add_child(_boss_label)
 
+	_boss_posture_bg = ColorRect.new()
+	_boss_posture_bg.position = Vector2(640, 66)
+	_boss_posture_bg.size = Vector2(BOSS_BAR_W + 6, 12)
+	_boss_posture_bg.color = _boss_bg.color
+	_boss_posture_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_posture_bg.hide()
+	add_child(_boss_posture_bg)
+
+	_boss_posture_fill = ColorRect.new()
+	_boss_posture_fill.position = Vector2(3, 3)
+	_boss_posture_fill.size = Vector2(0, 6)
+	_boss_posture_fill.color = BOSS_POSTURE_COLOR
+	_boss_posture_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_posture_bg.add_child(_boss_posture_fill)
+
+	_boss_posture_label = Label.new()
+	_boss_posture_label.position = Vector2(3, 12)
+	_boss_posture_label.size.x = BOSS_BAR_W
+	_boss_posture_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_posture_label.add_theme_font_size_override("font_size", 16)
+	_boss_posture_bg.add_child(_boss_posture_label)
+
 	_victory = Label.new()
 	_victory.position = Vector2(700, 470)
 	_victory.add_theme_font_size_override("font_size", 84)
@@ -162,10 +192,10 @@ func _process(delta: float) -> void:
 
 
 func _update_boss() -> void:
-	var boss := get_tree().get_first_node_in_group("boss")
-
-	# Boss 从关卡一开始就在场，但血条要等它「醒来」才出现，否则开局就剧透
-	var engaged: bool = boss != null and is_instance_valid(boss) and bool(boss.active)
+	# 夜巡倒下后仍会淡出，血量归零时就收起血条和架势条。
+	var engaged := (
+		is_instance_valid(boss) and boss.is_inside_tree() and boss.active and boss.hp > 0.0
+	)
 
 	if engaged:
 		_boss_seen = true
@@ -175,10 +205,15 @@ func _update_boss() -> void:
 		var ratio: float = clampf(boss.hp / boss.max_hp, 0.0, 1.0)
 		_boss_bar.size.x = BOSS_BAR_W * ratio
 		_boss_label.text = "夜巡    阶段 %d / 3" % boss.phase
+		var staggered: bool = boss.is_staggered()
+		_boss_posture_bg.show()
+		_boss_posture_fill.size.x = BOSS_BAR_W * boss.posture_ratio()
+		_boss_posture_fill.color = BOSS_BREAK_COLOR if staggered else BOSS_POSTURE_COLOR
+		_boss_posture_label.text = "破防" if staggered else "架势"
 	elif _boss_seen:
-		# Boss 被移除 = 打死了
 		_boss_seen = false
 		_boss_bg.visible = false
 		_boss_bar.visible = false
 		_boss_label.visible = false
+		_boss_posture_bg.hide()
 		_victory_time = 3.0

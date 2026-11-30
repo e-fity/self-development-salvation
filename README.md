@@ -5,7 +5,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 2D 横版动作竖切片，Godot 4.7 / GL Compatibility，灰盒 M1（v0.2）。
-可玩流程：启动页（雨幕 / 按任意键进入）→ 标题页（开始 / 继续）→ 关卡（4 只近战木桩 + 2 只远程「雨鸦」/ 2 个检查点自动存档 / Boss「夜巡」）→ 结算页（S/A/B 评价）→ 重开或回标题。
+可玩流程：启动页（雨幕 / 按任意键进入）→ 标题页（登录／注册或访客进入，再选开始 / 继续 / 雨巷试炼）→ 关卡（4 只近战木桩 + 2 只远程「雨鸦」/ 2 个检查点自动存档 / Boss「夜巡」）→ 结算页（S/A/B 评价）→ 重开或回标题。
 
 ![关卡：HUD、两段能量、远程雨鸦与飞行中的弹丸（公开仓库为占位角色）](docs/assets/screenshot_gameplay.png)
 
@@ -21,19 +21,22 @@
 
 ```
 .
-├─ game/                    # Godot 工程（用 Godot 打开这个目录）
+├─ game/                   # Godot 工程（用 Godot 打开这个目录）
 │  ├─ project.godot
-│  ├─ autoload/            # Data / Fx / Save / Settings / Audio 五个全局单例
-│  ├─ data/                # player.json / enemies.json / boss.json（全部可调数值）
+│  ├─ export_presets.cfg   # Windows 发布包的资源范围
+│  ├─ autoload/            # Data / Fx / Save / Settings / Audio / Debug / Accounts 全局单例
+│  ├─ data/                # player.json / enemies.json / boss.json（战斗配置）
 │  ├─ scenes/
 │  │  ├─ player/           # player.tscn + player.gd + camera_shake.gd
 │  │  ├─ enemies/          # enemy_dummy.* / enemy_ranged.* / enemy_projectile.* / boss.*
 │  │  ├─ combat/           # rect_query.gd（木桩、远程怪与 Boss 共用的矩形/圆形判定）
-│  │  ├─ levels/           # level.tscn + level.gd（唯一关卡）
+│  │  ├─ levels/           # 原关卡与雨巷试炼场景
 │  │  └─ ui/               # splash / title / hud / pause_menu / settings_panel / tutorial / debug_panel / results
 │  ├─ art/player/          # 本地立绘目录（公开仓库不含；缺失时角色回落为占位图形）
 │  ├─ audio/{bgm,sfx}/     # 占位 BGM / 20 个音效
-│  └─ tests/               # 无界面冒烟测试 smoke_test.tscn
+│  ├─ tests/               # 无界面冒烟、真窗口自动验收与测试辅助脚本
+│  └─ build/               # 本地导出产物（忽略）
+├─ server/accounts/        # 本地账号服务及 HTTP 回归测试
 ├─ docs/
 │  ├─ prd/                 # 需求文档 v0.2、v0.1 评审建议、v0.2 总结
 │  ├─ assets/              # 文档/评审用截图与标注图
@@ -44,9 +47,11 @@
 │  └─ 迭代计划.md
 ├─ tools/
 │  ├─ check.py             # 门禁：静态检查 + 可选 Godot 冒烟
+│  ├─ export_windows.ps1   # 本机导出
 │  ├─ docs/                # PRD / 评审 DOCX 生成、编辑器截图标注
 │  ├─ assets/              # 立绘抠图、占位音效生成
 │  └─ archive/             # 已执行的一次性 codemod（仅留档，不再运行）
+├─ _backup/                # 临时备份和验收截图（忽略）
 ├─ .github/actions/        # setup-godot：下载并缓存 Godot（CI 复用）
 ├─ .github/workflows/      # CI：静态检查、Godot 冒烟、账号服务回归与 Windows 导出
 ├─ .githooks/pre-commit    # 提交前静态门禁（需 git config core.hooksPath .githooks）
@@ -113,25 +118,38 @@ Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)�
 | 调试：无敌 / 秒杀最近敌人 / 传送到 Boss 前 / 冻结 AI / 碰撞形状 | F2 / F3 / F4 / F5 / F6 |
 | 调试控制台（`god` / `freeze` / `kill` / `warp <x>` / `help`） | `（反引号） |
 
+夜巡开战后，血条下方显示金色架势条。有效命中按伤害等量积累架势，打满 60 点会打断当前招式，让夜巡跪地 1.6 秒。停攻 3 秒后架势开始回落，切换阶段时清空。
+
+## 雨巷试炼
+
+在标题页选择「雨巷试炼」。清空入口房后，从两条路线中选一条。鼠标可以直接点击，也可以用方向键或 Tab 选中，再按 Enter 确认。
+
+| 路线 | 敌人 | 清场奖励 |
+| --- | --- | --- |
+| 残巷 | 1 流浪者、1 雨鸦 | 余烬，逆鳞命中后刷新闪避冷却 |
+| 断桥 | 2 流浪者、2 雨鸦，带可跳上的高台 | 雷痕，橙闪命中后，下次地面普攻直接打出第三段 |
+
+领取强化后进入夜巡房，入口会回复满血与能量。余烬路线可以在闪避中提前按 L，逆鳞有效命中后也可以提前按 Shift 接闪避。雷痕路线可以在橙闪中提前按普攻，命中且无敌帧结束后直接接重斩。雷痕重斩就绪时会在 HUD 上提示。跳攻保留这次重斩，阵亡会清掉待用重斩，回到本房入口时仍持有已领取的强化。强化与成绩在重开试炼时重置。「继续」恢复原关卡的存档检查点。
+
 ## 自动化测试
 
 冒烟测试不依赖画面与音频设备，覆盖 Data / Save / Results / Player / Enemy / Ranged / Level / Boss / Audio / Debug：
 
 ```powershell
-$save = "$PWD\_backup\test-save"
-$env:SALVATION_SAVE_DIR = $save                                # 隔离存档，避免写真实 user://
 & $env:GODOT_BIN --headless --path game res://tests/smoke_test.tscn
 echo $LASTEXITCODE    # 0 = 全过，1 = 有失败项
 ```
 
-当前基线：**172 项断言全部通过，退出码 0**。测试会先删掉并重建 `SALVATION_SAVE_DIR` 目录，顺带验证「目录不存在时自动创建」；若该路径不可写，Save 组会失败（属环境问题）。
+当前基线为 **281 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
 
-一键门禁（静态检查 + 可选 Godot 冒烟）：
+一键门禁（静态检查，可追加 Godot 资源导入和回归）：
 
 ```powershell
 python tools/check.py          # Python / JSON / 文本卫生 / GDScript 基础检查
-python tools/check.py --godot  # 追加冒烟测试与 level/title 场景
+python tools/check.py --godot  # 追加资源导入、冒烟测试和关卡/标题场景
 ```
+
+`--godot` 会先导入资源，可以从无缓存的检出目录直接运行。Godot 路径优先用 `--godot-bin`，其次用 `GODOT_BIN`，两者均未设置时使用 PATH。无法运行 Godot 时检查失败。失败时输出失败项（冒烟失败会带具体断言）、引擎错误行和复现命令，完整日志留在 `_backup/check-godot.log`（已忽略）。
 
 运行 `git config core.hooksPath .githooks` 启用提交前静态检查。GitHub Actions 的 `check` 在推送与 PR 上跑静态检查、Godot 冒烟（资源导入 + 冒烟断言 + 关卡/标题场景）和账号服务回归（独立临时库的 3 个 HTTP 用例），与本地 `--godot` 同一条命令；打 tag 时 Godot 部分由 `release` 在导出前执行，`check` 自动跳过以免重复。Godot 由 `.github/actions/setup-godot` 统一下载并缓存。提交前的自审条件见[工程规范](docs/工程规范.md#12-提交前检查清单)。
 
@@ -140,30 +158,37 @@ python tools/check.py --godot  # 追加冒烟测试与 level/title 场景
 ```powershell
 $env:SALVATION_SHOT_DIR = "$PWD\_backup\shots"
 & $env:GODOT_BIN --path game res://tests/auto_accept.tscn --resolution 1280x720
-echo $LASTEXITCODE    # 0 = 38 项全过；截图与 auto_accept.json 在 $SALVATION_SHOT_DIR
+echo $LASTEXITCODE    # 0 = 44 项全过，截图与 auto_accept.json 在 $SALVATION_SHOT_DIR
 ```
 
-它覆盖按键到起手、三连伤害、闪避位移与残影、L/I 技能与特效、检查点写档、死亡重试、Boss 激活、结算与帧率；听感与手感仍需按[验收清单](docs/验收清单.md)人工确认。
+它覆盖按键到起手、三连伤害、闪避位移与残影、L/I 技能与特效、检查点写档、死亡重试、Boss 激活与破防、结算与帧率；听感与手感仍需按[验收清单](docs/验收清单.md)人工确认。
 
 ## 数值调参
 
 所有战斗数值在 `game/data/*.json`，启动时由 `Data` 加载并与内置默认值深合并：
 
-- `player.json`：移动/跳跃、三段普攻帧数据、跳攻、闪避、橙闪、逆鳞/零点、能量与受击反馈
+- `player.json`：移动/跳跃、普攻帧数据、技能、能量、受击反馈
 - `enemies.json`：近战木桩与远程「雨鸦」（血量、距离带、前摇、投射物速度、硬直、击飞阈值）
-- `boss.json`：Boss 血量、阶段阈值、三连斩/跳劈/召唤参数
+- `boss.json`：Boss 血量、阶段阈值、招式与 `posture` 架势参数
 - 敌人外观同样走表：`enemies.json` / `boss.json` 的 `skin`（`wanderer` / `raven` / `warden`）与 `palette`（`primary` / `secondary` / `accent` / `trim`，`[r,g,b]` 0–1）；改颜色不用动代码
 
-改完 JSON 在调试器里执行 `Data.reload()` 即可热重载；M1 未实现「游戏中按 F5 自动重载」，不要在文档里承诺该快捷键。
+修改 JSON 后，从编辑器重新运行项目即可应用新数值。`Data.reload()` 只重读内存数值表，现有角色会保留创建时读取的配置。
 格式固定为 2 空格缩进（见[代码规约](docs/代码规约.md) DATA-1/DATA-2）。字段缺失回落到 `game/autoload/game_data.gd` 里的 `DEFAULT_*`；类型不对（如把 `move` 写成数字）会告警并保留默认值，不会让角色脚本崩。默认表与 JSON 的重叠字段必须同值，冒烟测试会断言（规约 DATA-6）。
 
 ## 存档
 
 - 默认路径：`%APPDATA%\Godot\app_userdata\salvation\save.json`，上一份为 `save.bak`
-- 环境变量 `SALVATION_SAVE_DIR` 可把存档重定向到任意目录（自动化测试/沙箱用）；目录不存在时会自动创建
-- 写档顺序：`save.tmp` → 旧档改名 `save.bak` → tmp 改名主档；任一步失败保留旧档，主档损坏时读 `save.bak`
+- 登录账号使用独立目录 `accounts/<账号 id>/save.json`；退出登录后回到访客存档。账号 id 由账号服务提供，不安全字符会哈希成 `u_<hash>` 目录，避免路径穿越
+- 正常运行时可用 `SALVATION_SAVE_DIR` 指定独立存档目录，首次写入时自动创建
+- 写档先生成 `save.tmp`，再把旧主档转为 `save.bak`，最后用临时档替换主档。主档损坏时读取备份，恢复后再次写入失败的边界见[代码审查报告](docs/代码审查报告.md)。
 - **检查点自动存档（R11）**：踩到检查点即写档（`progress.checkpoint`），最后一个检查点「神龛」额外记录 `progress.shrine_taken` 并只回满一次血与能量；标题页「继续」从该检查点开始，「开始游戏」清空进度重开；通关后进度自动清空
 - 存档字段：`version / gold / best_grade / best_time / clears / settings{bgm,sfx,shake,numbers,tutorial} / progress{checkpoint,shrine_taken}`；`version` 已升到 2，v1 旧档自动补默认进度；字段类型异常按默认值丢弃，不会崩
+
+## 本地账号服务
+
+首次打开标题页先选择「登录 / 注册」或「访客进入」。选择身份后，标题页显示「开始游戏」「继续」和「雨巷试炼」。同一次游戏进程内回到标题页会记住本次选择。登录后使用该账号的独立存档；标题页的「退出登录」会清空本地会话并回到访客存档。
+
+本机测试账号时，先在仓库根目录运行 `npm.cmd --prefix server/accounts start`。在游戏里填邮箱并点「发送验证码」，然后点「打开测试收件箱」，在最新邮件 JSON 中找 `otp`。把 6 位验证码填回游戏，点「登录 / 注册」。首次验证会创建账号。访客进入可直接在本机游玩。接口和服务配置见[账号服务说明](server/accounts/README.md)。
 
 ## 工具链
 
@@ -177,7 +202,7 @@ python tools/assets/import_player_art.py   # 绿幕立绘 → game/art/player/id
 python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占位 wav
 ```
 
-所有脚本都用「脚本自身位置向上三层」定位仓库根目录，移动脚本目录时不需要改路径常量。
+常用脚本按自身位置定位仓库根目录。移动脚本后需核对相对路径，`tools/archive/` 用于留存历史脚本。
 
 ## 文档
 
@@ -193,10 +218,9 @@ python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占�
 ## 已知限制
 
 - 技能已补齐 K / L / I 三个；手柄与 `strings.csv` 仍未落地；音效侧 L / I 暂复用重击声，未单独生成素材。导出预设与 CI 产物已就绪（见上节），本机导出需自行下载约 1GB 官方模板。
-- 存档已实现 `save.bak` 回滚与目录自动创建；`fsync` 未实现（Godot `FileAccess` 不暴露），验收口径为「主档或 bak 至少一份可用」。
-- 角色/敌人/UI 均为代码绘制的灰盒，无 AnimatedSprite2D 与动画资源；公开仓库不含角色立绘，未放入 `idle.png` 时角色显示为灰盒占位。
+- 蓝橙与小怪的动作通过代码驱动。蓝橙使用单张可选立绘，公开版本默认显示同样会动的灰盒角色。
 - `audio/sfx/hit_player.wav` 为素材预留，当前没有代码播放；其余音效均已接入。
-- 其余仍待排期的问题（P2/P3）见[代码审查报告](docs/代码审查报告.md) §7。
+- 当前待修问题见[代码审查报告](docs/代码审查报告.md)的本轮复审记录。
 
 ## 许可
 

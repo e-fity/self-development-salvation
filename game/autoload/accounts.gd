@@ -1,0 +1,147 @@
+extends Node
+## 账号身份只在本次游戏进程保留。邮箱验证码交由账号服务验证。
+## 登录后由 Save 按账号 id 切换独立存档；退出登录会清空本地身份并回到访客存档。
+
+const DEFAULT_ORIGIN := "http://127.0.0.1:8787"
+const CONNECT_ERROR := "连接账号服务失败，请重试或选择访客进入。"
+const RESPONSE_ERROR := "账号服务响应异常，请重试。"
+
+var _origin := DEFAULT_ORIGIN
+var _request: HTTPRequest
+var _guest := false
+var _email := ""
+var _user_id := ""
+var _session_token := ""
+
+
+func _ready() -> void:
+	var configured := OS.get_environment("SALVATION_ACCOUNTS_ORIGIN").strip_edges()
+	if not configured.is_empty():
+		_origin = configured.trim_suffix("/")
+	_request = HTTPRequest.new()
+	_request.timeout = 5.0
+	_request.max_redirects = 0
+	_request.body_size_limit = 16384
+	add_child(_request)
+
+
+func has_identity() -> bool:
+	return _guest or not _session_token.is_empty()
+
+
+func has_account() -> bool:
+	return not _session_token.is_empty()
+
+
+func user_id() -> String:
+	return _user_id
+
+
+func choose_guest() -> void:
+	if not has_identity():
+		_guest = true
+
+
+func identity_text() -> String:
+	return "访客" if _guest else "已登录 · %s" % _email
+
+
+func test_mailbox() -> String:
+	if _origin != DEFAULT_ORIGIN:
+		return ""
+	var root := ProjectSettings.globalize_path("res://")
+	return root.path_join("../server/accounts/.data/mailbox").simplify_path()
+
+
+## 空字符串表示操作成功。
+func send_code(email: String) -> String:
+	var reply := await _post(
+		"/email-otp/send-verification-otp", {"email": email, "type": "sign-in"}
+	)
+	var problem: String = reply["error"]
+	if not problem.is_empty():
+		return problem
+	return "" if reply["data"].get("success") == true else RESPONSE_ERROR
+
+
+func verify_code(email: String, otp: String) -> String:
+	var reply := await _post("/sign-in/email-otp", {"email": email, "otp": otp})
+	var problem: String = reply["error"]
+	if not problem.is_empty():
+		return problem
+	var token := _header(reply["headers"], "set-auth-token")
+	var user: Variant = reply["data"].get("user")
+	if token.is_empty() or not user is Dictionary:
+		return RESPONSE_ERROR
+	var verified_email := str(user.get("email", ""))
+	var verified_id := str(user.get("id", ""))
+	if verified_email.is_empty() or verified_id.is_empty():
+		return RESPONSE_ERROR
+	if not has_identity():
+		_session_token = token
+		_email = verified_email
+		_user_id = verified_id
+	return ""
+
+
+## 退出登录：无论服务端是否响应成功，本地身份都会清空。
+func logout() -> String:
+	if _session_token.is_empty():
+		return ""
+	var token := _session_token
+	var reply := await _post("/sign-out", {}, token)
+	_session_token = ""
+	_email = ""
+	_user_id = ""
+	return str(reply.get("error", ""))
+
+
+func _post(path: String, fields: Dictionary, bearer := "") -> Dictionary:
+	var headers := PackedStringArray(["Origin: " + _origin, "Content-Type: application/json"])
+	if not bearer.is_empty():
+		headers.append("Authorization: Bearer " + bearer)
+	var sent := _request.request(
+		_origin + "/api/auth" + path, headers, HTTPClient.METHOD_POST, JSON.stringify(fields)
+	)
+	if sent != OK:
+		return {"error": CONNECT_ERROR}
+	var response: Array = await _request.request_completed
+	if response[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"error": CONNECT_ERROR}
+
+	var status: int = response[1]
+	var response_headers: PackedStringArray = response[2]
+	if status == 429:
+		var delay := _header(response_headers, "x-retry-after").to_int()
+		if delay > 0:
+			return {"error": "操作太频繁，请 %d 秒后再试。" % delay}
+		return {"error": "操作太频繁，请稍后再试。"}
+
+	var body: PackedByteArray = response[3]
+	var json := JSON.new()
+	if json.parse(body.get_string_from_utf8()) != OK or not json.data is Dictionary:
+		return {"error": RESPONSE_ERROR}
+	var data: Dictionary = json.data
+	if status != 200:
+		return {"error": _error_text(str(data.get("code", "")))}
+	return {"error": "", "data": data, "headers": response_headers}
+
+
+func _header(headers: PackedStringArray, name: String) -> String:
+	var prefix := name + ":"
+	for line in headers:
+		if line.to_lower().begins_with(prefix):
+			return line.substr(prefix.length()).strip_edges()
+	return ""
+
+
+func _error_text(code: String) -> String:
+	match code:
+		"INVALID_EMAIL":
+			return "请输入有效邮箱。"
+		"INVALID_OTP":
+			return "验证码错误或已使用，请检查后重试。"
+		"OTP_EXPIRED", "TOO_MANY_ATTEMPTS":
+			return "验证码已失效，请重新获取。"
+		_:
+			return "账号服务暂时无法处理请求，请重试。"

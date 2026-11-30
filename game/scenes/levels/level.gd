@@ -8,6 +8,7 @@ var checkpoints: Array[float] = []
 
 var respawn_point := Vector2(0, 0)
 var gold := 0
+var record_result := true
 ## 战斗用时：只累计帧 delta（暂停时 _process 不跑，暂停时间自然不算）
 var elapsed := 0.0
 
@@ -157,5 +158,5 @@ func _show_results() -> void:
 
 	var screen: Node = RESULTS_SCRIPT.new()
 	add_child(screen)
-	screen.setup(stats)
+	screen.setup(stats, record_result)
 	get_tree().paused = true

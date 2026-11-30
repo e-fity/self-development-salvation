@@ -13,11 +13,13 @@ script = ExtResource("1_player")
 
 [node name="Visual" type="Node2D" parent="."]
 
-[node name="Body" type="Polygon2D" parent="Visual"]
+[node name="Pose" type="Node2D" parent="Visual"]
+
+[node name="Body" type="Polygon2D" parent="Visual/Pose"]
 color = Color(0.184314, 0.419608, 0.847059, 1)
 polygon = PackedVector2Array(-30, -180, 30, -180, 30, 0, -30, 0)
 
-[node name="Eye" type="Polygon2D" parent="Visual"]
+[node name="Eye" type="Polygon2D" parent="Visual/Pose"]
 color = Color(0.941176, 0.541176, 0.141176, 1)
 polygon = PackedVector2Array(10, -156, 26, -156, 26, -140, 10, -140)
 

@@ -21,6 +21,12 @@
     0.8
   ],
   "transition_seconds": 1.0,
+  "posture": {
+    "max": 60.0,
+    "decay_delay": 3.0,
+    "decay_per_second": 15.0,
+    "stagger_duration": 1.6
+  },
   "combo": {
     "telegraph": 0.6,
     "hits": 3,

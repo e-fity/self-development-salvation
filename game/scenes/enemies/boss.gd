@@ -12,6 +12,11 @@ var windup_scale: Array = [1.0, 1.0, 0.8]
 var transition_seconds := 1.0
 var flash_time := 0.08
 
+var max_posture := 60.0
+var posture_decay_delay := 3.0
+var posture_decay_per_second := 15.0
+var stagger_duration := 1.6
+
 var combo_telegraph := 0.6
 var combo_hits := 3
 var combo_damage := 10.0
@@ -39,12 +44,16 @@ var summon_chance := 0.45
 @export var defense := 3.0
 
 var hp := 0.0
+var posture := 0.0
 var phase := 1
 var active := false
 
 var _dead := false
 var _busy := false
+var _attack_id := 0
 var _invuln := false
+var _posture_decay_left := 0.0
+var _stagger_left := 0.0
 var _atk_timer := 1.2
 var _facing := -1
 var _jumping := false
@@ -119,6 +128,14 @@ func is_dead() -> bool:
 	return _dead
 
 
+func is_staggered() -> bool:
+	return _stagger_left > 0.0
+
+
+func posture_ratio() -> float:
+	return posture / max_posture
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y += gravity * delta
@@ -137,7 +154,19 @@ func _physics_process(delta: float) -> void:
 		_atk_timer = maxf(_atk_timer, 0.5)
 		return
 
-	if _dead or _busy:
+	if _dead or _invuln:
+		return
+
+	if is_staggered():
+		_stagger_left = maxf(0.0, _stagger_left - delta)
+		if not is_staggered():
+			_reset_posture()
+		return
+
+	var decay_time := maxf(0.0, delta - _posture_decay_left)
+	_posture_decay_left = maxf(0.0, _posture_decay_left - delta)
+	posture = maxf(0.0, posture - posture_decay_per_second * decay_time)
+	if _busy:
 		return
 
 	var player := _find_player()
@@ -152,12 +181,10 @@ func _physics_process(delta: float) -> void:
 			print("[Boss] 夜巡 醒来了")
 		return
 
-	# 出招期间锁朝向：转身要付代价，打完才能重新面向玩家
-	if not _busy:
-		_face(player)
+	# 出招期间锁朝向，打完才能重新面向玩家。
+	_face(player)
 	_atk_timer -= delta
 	if _atk_timer <= 0.0:
-		_busy = true
 		_choose_attack(player)
 
 
@@ -175,36 +202,58 @@ func _face(player: Node) -> void:
 		visual.scale.x = _facing
 
 
-func _choose_attack(player: Node) -> void:
-	if _dead:
+func _choose_attack(player: Node2D) -> void:
+	if _dead or _invuln or is_staggered() or _busy:
 		return
-	var dx: float = player.global_position.x - global_position.x
+	_busy = true
+	_attack_id += 1
+	var attack_id := _attack_id
+	var dx := player.global_position.x - global_position.x
 
 	if phase >= summon_phase and _alive_summons() == 0 and randf() < summon_chance:
-		await _move_summon()
+		await _move_summon(attack_id)
 	elif absf(dx) > 260.0:
-		await _move_jump(player)
+		await _move_jump(player, attack_id)
 	else:
-		await _move_combo(player)
+		await _move_combo(player, attack_id)
 
-	if _dead:
+	if not _attack_is_current(attack_id):
 		return
 	_busy = false
 	_atk_timer = float(phase_interval[phase - 1])
 
 
+func _attack_is_current(attack_id: int) -> bool:
+	return is_inside_tree() and attack_id == _attack_id
+
+
+func _cancel_attack() -> void:
+	# 失效的招式定时器可以结束，但不能再结算伤害或修改新状态。
+	_attack_id += 1
+	_busy = false
+	if _jumping:
+		velocity.y = maxf(velocity.y, 0.0)
+	_jumping = false
+	velocity.x = 0.0
+	_aim.hide()
+	_aim_line.hide()
+	_slash.hide()
+	modulate = Color.WHITE
+
+
 # ---------------- 招式 ----------------
-func _move_combo(player: Node) -> void:
+func _move_combo(player: Node2D, attack_id: int) -> void:
 	await _telegraph(
+		attack_id,
 		combo_telegraph * float(windup_scale[phase - 1]),
 		_combo_center(),
 		_combo_size()
 	)
 	for i in combo_hits:
-		if _dead:
+		if not _attack_is_current(attack_id) or not is_instance_valid(player):
 			return
 		# 判定盒在身前（跟着朝向走），比「按距离」更像真的在砍
-		_flash_slash()
+		_flash_slash(attack_id)
 		if _hits_player(global_position + _combo_center(), _combo_size()):
 			var dir := signi(int(player.global_position.x - global_position.x))
 			player.take_damage(combo_damage, dir)
@@ -222,26 +271,29 @@ func _combo_center() -> Vector2:
 	return Vector2(_facing * combo_range * 0.5, -combo_height * 0.5)
 
 
-func _move_jump(player: Node) -> void:
-	var lead_x: float = player.global_position.x
+func _move_jump(player: Node2D, attack_id: int) -> void:
+	var lead_x := player.global_position.x
 	await _telegraph(
+		attack_id,
 		jump_telegraph * float(windup_scale[phase - 1]),
 		Vector2(lead_x - global_position.x, -jump_height * 0.5),
 		_jump_size()
 	)
-	if _dead:
+	if not _attack_is_current(attack_id) or not is_instance_valid(player):
 		return
-	var target_x: float = player.global_position.x
+	var target_x := player.global_position.x
 	var dir := signf(target_x - global_position.x)
 	_jumping = true
 	velocity.y = jump_velocity_y
 	velocity.x = dir * jump_speed_x
 	await _wait(jump_air_time)
+	if not _attack_is_current(attack_id):
+		return
 	_jumping = false
 	velocity.x = 0.0
 
 	# 落点范围伤害：以落点为中心的一块矩形，高度同样走跳劈配置
-	if _hits_player(global_position + _jump_center(), _jump_size()):
+	if is_instance_valid(player) and _hits_player(global_position + _jump_center(), _jump_size()):
 		player.take_damage(jump_damage, signi(int(player.global_position.x - global_position.x)))
 		Audio.play("hit_heavy", -4.0)
 	await _wait(jump_tail)
@@ -257,10 +309,11 @@ func _jump_center() -> Vector2:
 
 
 ## 挥砍的一道白光，让判定「看得见」
-func _flash_slash() -> void:
+func _flash_slash(attack_id: int) -> void:
 	_slash.visible = true
 	await _wait(0.09)
-	_slash.visible = false
+	if _attack_is_current(attack_id):
+		_slash.visible = false
 
 
 ## 矩形判定盒里有没有玩家（用物理查询，和玩家的判定方式一致）
@@ -272,9 +325,9 @@ func _hits_player(center: Vector2, size: Vector2) -> bool:
 	return false
 
 
-func _move_summon() -> void:
-	await _telegraph(summon_telegraph * float(windup_scale[phase - 1]))
-	if _dead:
+func _move_summon(attack_id: int) -> void:
+	await _telegraph(attack_id, summon_telegraph * float(windup_scale[phase - 1]))
+	if not _attack_is_current(attack_id):
 		return
 	var scene: PackedScene = load("res://scenes/enemies/enemy_dummy.tscn")
 	for offset in summon_offsets:
@@ -287,15 +340,17 @@ func _move_summon() -> void:
 	await _wait(summon_tail)
 
 
-func _telegraph(seconds: float, aim_center := Vector2.ZERO, aim_size := Vector2.ZERO) -> void:
+func _telegraph(attack_id: int, seconds: float, aim_center := Vector2.ZERO,
+		aim_size := Vector2.ZERO) -> void:
 	Audio.play("boss_swing", -8.0)
 	modulate = Color(1.0, 0.42, 0.42)
 	_show_aim(aim_center, aim_size)
 	await _wait(seconds)
-	_aim.visible = false
-	_aim_line.visible = false
-	if not _dead and not _invuln:   # 转换期的红色由 _transition 收尾，别被预警提前擦掉
-		modulate = Color.WHITE
+	if not _attack_is_current(attack_id):
+		return
+	_aim.hide()
+	_aim_line.hide()
+	modulate = Color.WHITE
 
 
 ## 把「这一刀打在哪儿」画出来，让预警是空间信息而不只是颜色
@@ -317,47 +372,70 @@ func _show_aim(center: Vector2, size: Vector2) -> void:
 
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 
 
 # ---------------- 受伤与阶段 ----------------
-func take_hit(dmg: float, _dir: int, _force: float) -> void:
+func take_hit(dmg: float, _dir: int, _force: float) -> bool:
 	if _dead or _invuln:
-		return
+		return false
 	hp = maxf(0.0, hp - dmg)
 	_flash = flash_time
 
 	if hp <= 0.0:
 		_die()
-		return
+		return true
 
-	var ratio := hp / max_hp
-	if phase == 1 and ratio <= float(phase_thresholds[0]):
-		_transition(2)
-	elif phase == 2 and ratio <= float(phase_thresholds[1]):
-		_transition(3)
+	if phase < 3 and hp / max_hp <= float(phase_thresholds[phase - 1]):
+		_transition(phase + 1)
+		return true
+
+	if dmg <= 0.0 or is_staggered():
+		return dmg > 0.0
+	posture = minf(max_posture, posture + dmg)
+	_posture_decay_left = posture_decay_delay
+	if posture >= max_posture:
+		_enter_stagger()
+	return true
+
+
+func _enter_stagger() -> void:
+	_cancel_attack()
+	_stagger_left = stagger_duration
+	_atk_timer = 0.0
+	_skin.kneeling = true
+	_blade.rotation = 0.34
+	_blade.position = Vector2(-30.0, -4.0)
+
+
+func _reset_posture() -> void:
+	posture = 0.0
+	_posture_decay_left = 0.0
+	_stagger_left = 0.0
+	_skin.kneeling = false
+	_blade.rotation = 0.0
+	_blade.position = Vector2.ZERO
 
 
 func _transition(new_phase: int) -> void:
-	# 转换期锁定：不然会出现「一边无敌一边起手」，玩家看到的预警和伤害对不上
-	var was_busy := _busy
-	_busy = true
+	_cancel_attack()
+	_reset_posture()
 	phase = new_phase
 	Audio.play("boss_phase", -2.0)
 	_invuln = true
 	modulate = Color(1.0, 0.35, 0.35)
 	print("[Boss] 进入第 %d 阶段（短暂无敌）" % phase)
 	await _wait(transition_seconds)
-	if _dead:
+	if _dead or not is_inside_tree():
 		return
 	modulate = Color.WHITE
 	_invuln = false
-	_busy = was_busy
 	_atk_timer = minf(_atk_timer, 0.8)
 
 
 func _die() -> void:
 	_dead = true
+	_cancel_attack()
 	Audio.play("enemy_die", -2.0, 0.7)
 	collision.set_deferred("disabled", true)
 	remove_from_group("boss")
@@ -389,6 +467,12 @@ func _load_data() -> void:
 	if d.get("windup_scale") is Array and d["windup_scale"].size() >= 3:
 		windup_scale = d["windup_scale"]
 	transition_seconds = Data.num(d, "transition_seconds", transition_seconds)
+
+	var p: Dictionary = d.get("posture", {})
+	max_posture = maxf(1.0, Data.num(p, "max", max_posture))
+	posture_decay_delay = maxf(0.0, Data.num(p, "decay_delay", posture_decay_delay))
+	posture_decay_per_second = maxf(0.0, Data.num(p, "decay_per_second", posture_decay_per_second))
+	stagger_duration = maxf(0.01, Data.num(p, "stagger_duration", stagger_duration))
 
 	var c: Dictionary = d.get("combo", {})
 	combo_telegraph = Data.num(c, "telegraph", combo_telegraph)

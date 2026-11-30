@@ -64,6 +64,7 @@ const DEFAULT_BOSS := {
 	"engage_range": 520.0, "phases": [0.66, 0.33],
 	"phase_interval": [2.0, 1.6, 1.1], "windup_scale": [1.0, 1.0, 0.8],
 	"transition_seconds": 1.0,
+	"posture": {"max": 60.0, "decay_delay": 3.0, "decay_per_second": 15.0, "stagger_duration": 1.6},
 	"combo": {"telegraph": 0.6, "hits": 3, "damage": 10.0, "range": 120.0,
 		"height": 160.0, "gap": 0.28, "tail": 0.2},
 	"jump": {"telegraph": 0.5, "air_time": 0.45, "velocity_y": -700.0, "speed_x": 620.0,
@@ -80,7 +81,7 @@ func _ready() -> void:
 	reload()
 
 
-## 改完 JSON 想热重载：控制台里 Data.reload() 即可（F5 重跑也会重新加载）
+## 重读数值表；角色在各自的 _ready 中读取配置，当前实例会保留已缓存的数值。
 func reload() -> void:
 	player = _load(PLAYER_PATH, DEFAULT_PLAYER)
 	enemies = _load(ENEMIES_PATH, DEFAULT_ENEMIES)

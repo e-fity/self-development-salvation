@@ -3,14 +3,17 @@ extends CanvasLayer
 ## 评价规则（PRD 1.5 的三维度加权，阈值按当前灰盒关卡调整）
 
 var _stats := {}
+var _recorded_run := true
 
 
-func setup(stats: Dictionary) -> void:
+func setup(stats: Dictionary, record_run := true) -> void:
 	_stats = stats
+	_recorded_run = record_run
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 50
 	# 记账：金币累加、评价取最好、最快用时取最小（内部原子写盘）
-	Save.record_run(float(_stats.get("time", 0.0)), _grade(), int(_stats.get("gold", 0)))
+	if _recorded_run:
+		Save.record_run(float(_stats.get("time", 0.0)), _grade(), int(_stats.get("gold", 0)))
 	_build()
 	Audio.play("victory", -4.0)
 	Audio.hook_buttons(self)
@@ -51,7 +54,7 @@ func _build() -> void:
 	panel.add_child(box)
 
 	var title := Label.new()
-	title.text = "关卡完成"
+	title.text = "关卡完成" if _recorded_run else "试炼完成"
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(0.9, 0.93, 1.0))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -75,9 +78,10 @@ func _build() -> void:
 		["受伤", "%d 次" % int(_stats.get("hits", 0))],
 		["最高连击", "%d" % int(_stats.get("max_combo", 0))],
 		["本局金币", "%d" % int(_stats.get("gold", 0))],
-		["累计金币", "%d" % int(Save.data.get("gold", 0))],
-		["最好评价", String(Save.data.get("best_grade", "—"))],
 	]
+	if _recorded_run:
+		rows.append(["累计金币", "%d" % int(Save.data.get("gold", 0))])
+		rows.append(["最好评价", String(Save.data.get("best_grade", "—"))])
 	for row in rows:
 		var line := Label.new()
 		line.text = "%-8s %s" % [row[0], row[1]]

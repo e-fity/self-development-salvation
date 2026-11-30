@@ -81,6 +81,7 @@ var ult_hitstop := 0.08
 @export var hitbox_offset := Vector2(55, -90)
 
 enum State { IDLE, ATTACK, DODGE, DASH, SKILL2, ULTIMATE, DEAD }
+enum TrialUpgrade { NONE, EMBERS, THUNDER }
 const STATE_NAMES := ["待机", "攻击", "闪避", "橙闪", "逆鳞", "零点", "死亡"]
 
 # 调试面板读这几个
@@ -90,6 +91,12 @@ var skill2_cd := 0.0
 
 var state: State = State.IDLE
 var invulnerable := false
+
+# 雨巷试炼、本局有效
+var trial_upgrade := TrialUpgrade.NONE
+var thunder_ready := false
+var _trial_skill_hit := false
+var _trial_followup_buffered := false
 
 # 能量（0–max_energy）；零点在判定帧一次性清空
 var energy := 0.0
@@ -148,8 +155,11 @@ var _ring: Line2D
 var _ult_bar: Polygon2D
 var _ghosts: Array[Polygon2D] = []
 var _respawn_seq := 0
+var _pose_time := 0.0
+var _land_pose_left := 0.0
 
 @onready var visual: Node2D = $Visual
+@onready var pose: Node2D = $Visual/Pose
 @onready var slash: Polygon2D = $Visual/Slash
 
 
@@ -263,8 +273,7 @@ func _apply_art() -> void:
 	var s := ART_HEIGHT / float(tex.get_height())
 	sprite.scale = Vector2(s, s)
 	sprite.position = Vector2(0.0, -ART_HEIGHT * 0.5)   # 脚底对齐 y=0
-	visual.add_child(sprite)
-	visual.move_child(sprite, 0)                        # 压在最底层，别盖住刀光
+	pose.add_child(sprite)   # 立绘与占位图共用姿态，刀光留在 Visual
 
 	# 脚下投影，让角色「站」在地上而不是飘着
 	var shadow := Polygon2D.new()
@@ -280,7 +289,7 @@ func _apply_art() -> void:
 	visual.move_child(shadow, 0)
 
 	for node_name in ["Body", "Eye"]:
-		var placeholder := visual.get_node_or_null(node_name)
+		var placeholder := pose.get_node_or_null(node_name)
 		if placeholder != null:
 			placeholder.visible = false
 
@@ -365,6 +374,18 @@ func _load_data() -> void:
 	_jumps_left = max_jumps
 
 
+## 收招前也收下一招的按键，命中停顿期间同样有效。
+func _unhandled_input(event: InputEvent) -> void:
+	if trial_upgrade == TrialUpgrade.EMBERS:
+		if state == State.DODGE and event.is_action_pressed("skill2"):
+			_trial_followup_buffered = true
+		elif state == State.SKILL2 and event.is_action_pressed("dodge"):
+			_trial_followup_buffered = true
+	elif trial_upgrade == TrialUpgrade.THUNDER and state == State.DASH:
+		if event.is_action_pressed("attack") and get_viewport().gui_get_hovered_control() == null:
+			_trial_followup_buffered = true
+
+
 func _physics_process(delta: float) -> void:
 	dodge_cd = maxf(0.0, dodge_cd - delta)
 	dash_cd = maxf(0.0, dash_cd - delta)
@@ -405,7 +426,54 @@ func _physics_process(delta: float) -> void:
 	# 落地音（用上一帧的地面状态判断，避免站在地上时反复触发）
 	if is_on_floor() and not _was_on_floor:
 		Audio.play_varied("land", -10.0, 0.05)
+		_land_pose_left = 0.12
 	_was_on_floor = is_on_floor()
+	_update_pose(delta)
+
+
+## 姿态只作用于立绘或占位图，碰撞体、刀光和相机仍以角色节点为基准。
+func _update_pose(delta: float) -> void:
+	_pose_time += delta
+	_land_pose_left = maxf(0.0, _land_pose_left - delta)
+
+	var offset := Vector2.ZERO
+	var stretch := Vector2.ONE
+	var tilt := 0.0
+
+	match state:
+		State.ATTACK:
+			var force := 1.3 if not _air_mode and _atk_index == attacks.size() - 1 else 1.0
+			if _state_time < _active_from:
+				var windup := _state_time / maxf(_active_from, 0.001)
+				offset = Vector2(-8.0, 0.0) * windup * force
+				tilt = -0.15 * windup * force
+			else:
+				var recovery := maxf(0.0, _state_time - _active_to)
+				var follow := 1.0 - clampf(recovery / maxf(_atk_total - _active_to, 0.001), 0, 1)
+				offset = Vector2(15.0, 0.0) * follow * force
+				tilt = 0.21 * follow * force
+		State.DODGE, State.DASH:
+			stretch = Vector2(1.12, 0.78)
+			tilt = 0.22 * float(_action_dir * _facing)
+		State.IDLE:
+			if not is_on_floor():
+				var rising := velocity.y < 0.0
+				stretch = Vector2(0.94, 1.05) if rising else Vector2(1.03, 0.96)
+				tilt = -0.06 if rising else 0.10
+			elif _land_pose_left > 0.0:
+				stretch = Vector2.ONE.lerp(Vector2(1.12, 0.88), _land_pose_left / 0.12)
+			elif absf(velocity.x) > 10.0:
+				var step := sin(_pose_time * 23.0)
+				offset.y = -absf(step) * 7.0
+				stretch.y += step * 0.025
+				tilt = (0.11 + step * 0.03) * signf(velocity.x * _facing)
+			else:
+				stretch.y += sin(_pose_time * 2.8) * 0.014
+
+	var weight := 1.0 - exp(-28.0 * delta)
+	pose.position = pose.position.lerp(offset, weight)
+	pose.rotation = lerpf(pose.rotation, tilt, weight)
+	pose.scale = pose.scale.lerp(stretch, weight)
 
 
 ## 受击闪烁的底色：红闪期间保留红色，其余时候恢复白
@@ -469,6 +537,9 @@ func is_dead() -> bool:
 
 func _die() -> void:
 	_dead = true
+	thunder_ready = false
+	_trial_skill_hit = false
+	_trial_followup_buffered = false
 	Audio.play("die", -3.0)
 	state = State.DEAD
 	velocity = Vector2.ZERO
@@ -596,7 +667,8 @@ func _recover_vx(axis: float) -> float:
 
 # ---------------- 普攻三连 / 跳攻 ----------------
 func _start_attack(idx: int) -> void:
-	_atk_index = clampi(idx, 0, attacks.size() - 1)
+	_atk_index = attacks.size() - 1 if thunder_ready else clampi(idx, 0, attacks.size() - 1)
+	thunder_ready = false
 	_air_mode = false
 	_current_def = attacks[_atk_index]
 	_begin_attack()
@@ -728,7 +800,10 @@ func _process_dodge(delta: float) -> void:
 	move_and_slide()
 
 	if _move_remaining <= 0.01 or _state_time >= float(dodge_frames + 1) / fps:
+		var followup := _trial_followup_buffered and skill2_cd <= 0.0 and is_on_floor()
 		_end_action()
+		if followup:
+			_start_skill2()
 
 
 # ---------------- 橙闪 ----------------
@@ -766,10 +841,19 @@ func _process_dash(delta: float) -> void:
 		_hit_done = true
 		_do_hit(dash_mult, dash_knockback, hitbox_offset)
 
-	if _state_time >= float(dash_frames) / fps:
-		_end_action()
-
+	var finished := _state_time >= float(dash_frames) / fps
+	if finished:
+		velocity.x = 0.0
 	move_and_slide()
+
+	# 雷痕命中后保留无敌帧，结束时可以用重斩取消余下收招。
+	if _trial_skill_hit and _trial_followup_buffered and not invulnerable and is_on_floor():
+		_end_action()
+		_facing = _input_dir()
+		visual.scale.x = _facing
+		_start_attack(0)
+	elif finished:
+		_end_action()
 
 
 # ---------------- 逆鳞（L） ----------------
@@ -803,9 +887,11 @@ func _process_skill2(delta: float) -> void:
 
 	slash.visible = in_active
 
-	# 第 8 帧起可接闪避（PRD 4.3）
-	if _state_time >= float(8) / fps and Input.is_action_just_pressed("dodge") \
-			and dodge_cd <= 0.0 and is_on_floor():
+	# 余烬命中时，判定结束即可兑现预按的闪避。常规逆鳞仍从第 8 帧起可取消。
+	var followup := _trial_skill_hit and _trial_followup_buffered and _state_time >= active_to
+	var normal_cancel := _state_time >= float(8) / fps and Input.is_action_just_pressed("dodge")
+	if (followup or normal_cancel) and dodge_cd <= 0.0 and is_on_floor():
+		_end_action()
 		_start_dodge(_input_dir())
 		return
 
@@ -857,6 +943,8 @@ func _process_ultimate(delta: float) -> void:
 
 # ---------------- 公共 ----------------
 func _end_action() -> void:
+	_trial_skill_hit = false
+	_trial_followup_buffered = false
 	state = State.IDLE
 	invulnerable = false
 	_state_time = 0.0
@@ -896,6 +984,7 @@ func _hit_circle(mult: float, knockback: float, center: Vector2, radius: float,
 func _apply_hits(targets: Array[Node], mult: float, knockback: float,
 		hitstop := -1.0) -> void:
 	var hit_any := false
+	var damage_applied := false
 	var biggest := 0.0
 
 	for body in targets:
@@ -908,13 +997,22 @@ func _apply_hits(targets: Array[Node], mult: float, knockback: float,
 
 		# 防御只认目标自己的数值；没有该字段就按 0 算，不在公式里藏第二份默认值
 		var dmg := _damage_against(mult, body)
-		body.take_hit(dmg, _facing, knockback)
+		var accepted: bool = body.take_hit(dmg, _facing, knockback)
+		damage_applied = damage_applied or accepted
 		Fx.damage_number(body.global_position + Vector2(0, -215), dmg)
 		_gain_energy(energy_on_hit)
 		if bool(body.get("_dead")):
 			_gain_energy(energy_on_kill)
 		hit_any = true
 		biggest = maxf(biggest, dmg)
+
+	if damage_applied:
+		if trial_upgrade == TrialUpgrade.EMBERS and state == State.SKILL2:
+			dodge_cd = 0.0
+			_trial_skill_hit = true
+		elif trial_upgrade == TrialUpgrade.THUNDER and state == State.DASH:
+			thunder_ready = true
+			_trial_skill_hit = true
 
 	if hit_any:
 		# 连击计数：每命中一个目标 +1，3 秒内不断

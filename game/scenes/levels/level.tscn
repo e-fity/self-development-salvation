@@ -69,8 +69,9 @@ position = Vector2(2200, 0)
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("4_debug")
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("boss")]
 script = ExtResource("5_hud")
+boss = NodePath("../Boss")
 
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 script = ExtResource("7_pause")

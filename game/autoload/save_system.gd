@@ -1,5 +1,5 @@
 extends Node
-## 存档系统：默认 user://save.json
+## 存档系统：访客 user://save.json；登录账号 user://accounts/<id>/save.json
 ## 四条硬要求（PRD 8.4 / 14-9）：
 ##   1. 带 version 字段，预留迁移
 ##   2. 原子写入：先写 save.tmp，旧档降级为 save.bak，再把 tmp 改名成主档
@@ -22,6 +22,8 @@ var data: Dictionary = {}
 ## 只存在内存里的跳转意图：标题页按「继续」时写入，关卡 _ready 读完清空
 var pending_checkpoint := -1
 
+var _root_dir := "user://"
+var _owner := ""
 var _dir := "user://"
 var _save_path := "user://save.json"
 var _tmp_path := "user://save.tmp"
@@ -29,15 +31,67 @@ var _bak_path := "user://save.bak"
 
 
 func _ready() -> void:
-	_resolve_paths()
+	var override := OS.get_environment("SALVATION_SAVE_DIR").strip_edges()
+	if not override.is_empty():
+		_root_dir = _normalize_dir(override)
+	_apply_paths()
 	load_data()
 
 
-func _resolve_paths() -> void:
-	var override := OS.get_environment("SALVATION_SAVE_DIR").strip_edges()
-	if override.is_empty():
+func _set_directory(directory: String) -> void:
+	_root_dir = _normalize_dir(directory)
+	_owner = ""
+	_apply_paths()
+
+
+func _normalize_dir(directory: String) -> String:
+	return directory.replace("\\", "/").trim_suffix("/")
+
+
+## 当前存档归属：空字符串 = 访客，否则是账号 id 的安全目录名
+func profile_id() -> String:
+	return _owner
+
+
+## 切换存档归属并立刻加载对应存档；账号 id 由账号服务提供
+func set_profile(owner_id: String) -> void:
+	var next := _safe_owner(owner_id)
+	if next == _owner:
 		return
-	_dir = override.replace("\\", "/").trim_suffix("/") + "/"
+	_owner = next
+	pending_checkpoint = -1
+	_apply_paths()
+	load_data()
+
+
+## 只允许 ASCII 字母、数字、下划线和连字符；其他 id 哈希后建目录，避免路径穿越
+func _safe_owner(owner_id: String) -> String:
+	var clean := owner_id.strip_edges()
+	if clean.is_empty():
+		return ""
+	var safe := clean.length() <= 64
+	for i in clean.length():
+		var ch := clean[i]
+		var ok := (
+			(ch >= "a" and ch <= "z")
+			or (ch >= "A" and ch <= "Z")
+			or (ch >= "0" and ch <= "9")
+			or ch == "_"
+			or ch == "-"
+		)
+		if not ok:
+			safe = false
+			break
+	if safe:
+		return clean
+	return "u_" + clean.sha256_text().substr(0, 16)
+
+
+func _apply_paths() -> void:
+	var dir := _root_dir
+	if not _owner.is_empty():
+		dir = dir.path_join("accounts").path_join(_owner)
+	_dir = dir + "/"
 	_save_path = _dir + SAVE_NAME
 	_tmp_path = _dir + TMP_NAME
 	_bak_path = _dir + BAK_NAME
@@ -225,7 +279,7 @@ func _migrate(d: Dictionary) -> Dictionary:
 	return d
 
 
-## 写入顺序：tmp → 旧档降级 bak → tmp 改名主档。任一步失败都保留可用的旧档。
+## 写入顺序：tmp → 旧档降级 bak → tmp 改名主档；最后一步失败时尝试回滚。
 func save_data() -> bool:
 	data["version"] = VERSION
 
