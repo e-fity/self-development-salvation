@@ -9,6 +9,8 @@
 
 - CI：推送与 PR 增加 Godot 冒烟 job（资源导入 + 冒烟断言 + 关卡/标题场景），打 tag 时仍由发布流程覆盖；Godot 安装抽成 composite action 并缓存，重复运行省去一次约 120MB 下载。
 - CI：账号服务的 3 个 HTTP 回归用例接入推送与 PR（`npm ci` + `node --test`，独立 `server` job，使用锁文件缓存）。
+- 发布：Godot 版本收敛到 `tools/godot-version.txt`，编辑器与导出模板按 `tools/godot-sha256.txt` 校验；导出后由 `windows-latest` 启动一次 exe 冒烟，失败则不附到 Release。
+- 发布：exe 写入 `file_version` / `product_version`（0.2.0.0）；配置 `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secret 时用 osslsigncode 做 Authenticode 签名，未配置则跳过。
 
 ### 计划中
 

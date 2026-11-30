@@ -81,17 +81,19 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
 
 ## 导出 Windows 版
 
-预设见 `game/export_presets.cfg`：Windows Desktop / x86_64 / 单文件（pck 内嵌）/ `exclude_filter="art/player/*"`，不把本地立绘打进包。版本号取 `project.godot` 的 `config/version`。
+Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)，生成内嵌 PCK 的 x86_64 单文件。发布包排除测试、本地立绘、备份、存档和构建产物。exe 的文件版本需与 `project.godot` 的 `config/version` 保持一致，并写入 `file_version` / `product_version`（当前 `0.2.0.0`）。
 
 三种方式，推荐第一种：
 
-1. **GitHub Actions（推荐）**：`.github/workflows/release.yml` 在 Linux runner 上下载 Godot 4.7.2 与官方导出模板，`--headless --export-release` 后把 `salvation.exe` 作为 artifact 上传；打 `v*` 标签、或手动触发并勾选 `publish` 时，还会附到 GitHub Release。
+1. **GitHub Actions（推荐）**：`.github/workflows/release.yml` 从 `tools/godot-version.txt` 读取 Godot 版本，按 `tools/godot-sha256.txt` 校验官方编辑器与导出模板，通过静态和 Godot 门禁后导出；随后在 `windows-latest` 上启动一次 exe 做冒烟，冒烟通过后才附到 GitHub Release，冒烟失败时 artifact 仍会保留用于排查。
 2. **本机脚本**（需要 `GODOT_BIN` 与约 1GB 模板，首次自动下载）：
    ```powershell
    powershell -File tools\export_windows.ps1
    ```
    产物：`game/build/windows/salvation.exe`。
 3. **编辑器**：用 Godot 打开 `game/project.godot` → 项目 → 导出 → Windows Desktop → 导出项目。
+
+发布包已写入文件版本；要消除 Windows SmartScreen 警告，需配置 `WINDOWS_PFX_BASE64` 与 `WINDOWS_PFX_PASSWORD` 两个仓库 secret，CI 会用 `osslsigncode` 做 Authenticode 签名，未配置时跳过签名、警告仍在。升级 Godot 时同步修改 `tools/godot-version.txt` 与 `tools/godot-sha256.txt`（哈希取自 godot-builds 对应 release 的资源 digest）。
 
 ## 操作
 

@@ -18,30 +18,89 @@ jobs:
   windows:
     runs-on: ubuntu-latest
     env:
-      GODOT_VERSION: 4.7.2-stable
-      TEMPLATE_DIR: 4.7.2.stable
+      # 签名需要仓库 secret；未配置时跳过，SmartScreen 警告仍在
+      HAS_SIGNING_CERT: ${{ secrets.WINDOWS_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Godot export templates
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read Godot version
         run: |
           set -euo pipefail
-          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
-          curl -fsSL -o godot.zip "${BASE}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          curl -fsSL -o templates.tpz "${BASE}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q godot.zip
-          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          version="$(tr -d '\r\n' < tools/godot-version.txt)"
+          test -n "$version"
+          echo "GODOT_VERSION=$version" >> "$GITHUB_ENV"
+          echo "TEMPLATE_DIR=${version/-stable/.stable}" >> "$GITHUB_ENV"
+
+      - name: Install Godot and export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+          assets="$RUNNER_TEMP/godot-assets"
+          mkdir -p "$assets"
+          editor_zip="$assets/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          templates_tpz="$assets/Godot_v${GODOT_VERSION}_export_templates.tpz"
+
+          curl -fsSL --retry 3 --retry-delay 2 -o "$editor_zip" "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$templates_tpz" "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+
+          check_asset() {
+            local file="$1" name="$2" expected actual
+            expected="$(awk -v n="$name" '$1 !~ /^#/ && $2 == n { print $1; exit }' "$GITHUB_WORKSPACE/tools/godot-sha256.txt")"
+            if [ -z "$expected" ]; then
+              echo "::error::tools/godot-sha256.txt 缺少 $name 的校验和，版本文件与校验文件不一致？"
+              exit 1
+            fi
+            actual="$(sha256sum "$file" | awk '{ print $1 }')"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::$name 校验失败：期望 $expected，实际 $actual"
+              exit 1
+            fi
+          }
+          check_asset "$editor_zip" "$(basename "$editor_zip")"
+          check_asset "$templates_tpz" "$(basename "$templates_tpz")"
+
+          unzip -q -o "$editor_zip" -d "$assets/editor"
+          GODOT_BIN="$assets/editor/Godot_v${GODOT_VERSION}_linux.x86_64"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
+          unzip -q "$templates_tpz" -d "$assets/templates"
+          rm -rf "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
           mkdir -p "$HOME/.local/share/godot/export_templates"
-          unzip -q templates.tpz -d /tmp/templates
-          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
+          mv "$assets/templates/templates" "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
+
+      - name: Run release checks
+        run: python tools/check.py --godot --godot-bin "$GODOT_BIN"
 
       - name: Export Windows build
         run: |
           set -euo pipefail
           mkdir -p game/build/windows
-          "./Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path game \
+          "$GODOT_BIN" --headless --path game \
             --export-release "Windows Desktop" build/windows/salvation.exe
           ls -lh game/build/windows
+
+      - name: Sign Windows exe
+        if: env.HAS_SIGNING_CERT == 'true'
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osslsigncode
+          printf '%s' "$PFX_BASE64" | base64 -d > "$RUNNER_TEMP/codesign.pfx"
+          osslsigncode sign -h sha256 -pkcs12 "$RUNNER_TEMP/codesign.pfx" -pass "$PFX_PASSWORD" \
+            -n "自我开发——拯救" \
+            -i "https://github.com/e-fity/self-development-salvation" \
+            -ts "http://timestamp.digicert.com" \
+            -in game/build/windows/salvation.exe \
+            -out game/build/windows/salvation.signed.exe
+          mv game/build/windows/salvation.signed.exe game/build/windows/salvation.exe
 
       - uses: actions/upload-artifact@v4
         with:
@@ -49,8 +108,39 @@ jobs:
           path: game/build/windows/
           if-no-files-found: error
 
+  smoke:
+    name: Windows 启动冒烟
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: salvation-windows-x86_64
+          path: build
+
+      - name: Launch exported exe
+        env:
+          SALVATION_SAVE_DIR: ${{ runner.temp }}\smoke-save
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'build\salvation.exe'
+          if (-not (Test-Path $exe)) { throw "找不到导出产物：$exe" }
+          $vi = (Get-Item $exe).VersionInfo
+          Write-Host "FileVersion=$($vi.FileVersion) ProductVersion=$($vi.ProductVersion)"
+          if ([string]::IsNullOrWhiteSpace($vi.FileVersion)) { throw "file_version 为空" }
+          if ([string]::IsNullOrWhiteSpace($vi.ProductVersion)) { throw "product_version 为空" }
+
+          $p = Start-Process -FilePath $exe -ArgumentList '--headless', '--quit-after', '5' -PassThru
+          if (-not $p.WaitForExit(60000)) {
+            $p.Kill()
+            throw "导出产物 60 秒内未退出"
+          }
+          if ($p.ExitCode -ne 0) { throw "导出产物启动失败，退出码 $($p.ExitCode)" }
+          Write-Host "启动冒烟通过：exit=0"
+
       - name: Attach exe to release
         if: startsWith(github.ref, 'refs/tags/') || inputs.publish
         uses: softprops/action-gh-release@v2
         with:
-          files: game/build/windows/salvation.exe
+          files: build/salvation.exe

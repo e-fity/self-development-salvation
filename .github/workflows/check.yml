@@ -40,9 +40,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Read Godot version
+        id: godot-version
+        run: echo "version=$(tr -d '\r\n' < tools/godot-version.txt)" >> "$GITHUB_OUTPUT"
+
       - name: Install Godot
         id: godot
         uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ steps.godot-version.outputs.version }}
 
       # 资源导入 + 冒烟测试（272 条断言）+ 关卡/标题场景各跑若干帧
       - name: Run Godot checks

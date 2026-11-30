@@ -3,9 +3,8 @@ description: 下载并缓存 Godot 编辑器（只含编辑器，不含约 1GB �
 
 inputs:
   version:
-    description: Godot 版本号，与 godot-builds 的 tag 一致，例如 4.7.2-stable
-    required: false
-    default: 4.7.2-stable
+    description: Godot 版本号，与 godot-builds 的 tag 一致，例如 4.7.2-stable；由 tools/godot-version.txt 提供
+    required: true
 
 outputs:
   godot_bin:
@@ -15,12 +14,12 @@ outputs:
 runs:
   using: composite
   steps:
-    # 缓存的是解压后的可执行文件：命中时约 1 秒，未命中才下载约 120MB
+    # 缓存的是解压后的可执行文件：命中时约 1 秒，未命中才下载约 80MB
     - name: Cache Godot
       uses: actions/cache@v4
       with:
         path: ~/.cache/godot
-        key: godot-${{ runner.os }}-${{ inputs.version }}
+        key: godot-v2-${{ runner.os }}-${{ inputs.version }}
 
     - name: Download Godot
       id: install
@@ -33,9 +32,22 @@ runs:
         bin="$dir/Godot_v${GODOT_VERSION}_linux.x86_64"
         if [ ! -x "$bin" ]; then
           mkdir -p "$dir"
+          zip="$RUNNER_TEMP/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           url="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/godot.zip" "$url"
-          unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$dir"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$zip" "$url"
+
+          expected="$(awk -v n="Godot_v${GODOT_VERSION}_linux.x86_64.zip" '$1 !~ /^#/ && $2 == n { print $1; exit }' "$GITHUB_WORKSPACE/tools/godot-sha256.txt")"
+          if [ -z "$expected" ]; then
+            echo "::error::tools/godot-sha256.txt 缺少 $(basename "$zip") 的校验和，版本文件与校验文件不一致？"
+            exit 1
+          fi
+          actual="$(sha256sum "$zip" | awk '{ print $1 }')"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Godot 下载校验失败：期望 $expected，实际 $actual"
+            exit 1
+          fi
+
+          unzip -q -o "$zip" -d "$dir"
           chmod +x "$bin"
         fi
         echo "godot_bin=$bin" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,4 @@
+# Godot 4.7.2-stable 官方产物，供 CI 与本机导出校验。
+# 升级 Godot 时同时修改 tools/godot-version.txt 和本文件；哈希取自 godot-builds 对应 release 的资源 digest。
+cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  Godot_v4.7.2-stable_linux.x86_64.zip
+f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  Godot_v4.7.2-stable_export_templates.tpz
