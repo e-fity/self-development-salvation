@@ -31,7 +31,7 @@ func update(pose_node: Node2D, player: Node, delta: float) -> void:
 			tilt = 0.21 * follow * force
 	elif player.state == player.State.DODGE or player.state == player.State.DASH:
 		stretch = Vector2(1.12, 0.78)
-		tilt = 0.22 * float(player._action_dir * player._facing)
+		tilt = 0.22 * float(player.action_dir() * player._facing)
 	elif player.state == player.State.IDLE:
 		if not player.is_on_floor():
 			var rising: bool = player.velocity.y < 0.0

@@ -112,14 +112,13 @@ var hits_taken := 0
 var _combo_timer := 0.0
 
 var _state_time := 0.0
-var _action_dir := 1
-var _move_remaining := 0.0
 
 # 命中追踪与落地硬直（攻击时序在 PlayerAttackState）
 var _hit_done := false
 var _hit_ids: Array[int] = []
 var _land_lock := 0.0
 var _attack := PlayerAttackState.new()
+var _evade := PlayerEvadeState.new()
 
 var _jumps_left := max_jumps
 var _facing := 1
@@ -153,6 +152,7 @@ var _pose_fx := PlayerPose.new()
 
 func _ready() -> void:
 	_attack.player = self
+	_evade.player = self
 	_load_data()
 	slash.visible = false
 	_apply_art()
@@ -234,8 +234,8 @@ func _play_ult_bar() -> void:
 
 
 ## 闪避：3 个残影依次淡出（池复用，不新增节点）；沿反方向错开形成拖尾
-func _spawn_ghosts() -> void:
-	var back := -float(_action_dir)
+func _spawn_ghosts(direction: int) -> void:
+	var back := -float(direction)
 	for i in _ghosts.size():
 		var ghost := _ghosts[i]
 		ghost.global_position = global_position + Vector2(back * 58.0 * float(i), 0.0)
@@ -399,9 +399,9 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			_attack.process(delta)
 		State.DODGE:
-			_process_dodge(delta)
+			_evade.process_dodge(delta)
 		State.DASH:
-			_process_dash(delta)
+			_evade.process_dash(delta)
 		State.SKILL2:
 			_process_skill2(delta)
 		State.ULTIMATE:
@@ -629,92 +629,27 @@ func _accepts_buffer(pressed: bool) -> bool:
 	return _attack.accepts_buffer(pressed)
 
 
-# ---------------- 闪避 ----------------
+## 闪避/橙闪锁定的方向；姿态倾斜需要它
+func action_dir() -> int:
+	return _evade.action_dir
+
+
+# ---------------- 闪避 / 橙闪 ----------------
+## 兼容入口：实际时序在 PlayerEvadeState
 func _start_dodge(direction: int) -> void:
-	state = State.DODGE
-	_state_time = 0.0
-	_action_dir = direction
-	_facing = direction
-	visual.scale.x = _facing
-	dodge_cd = dodge_cooldown
-	velocity.x = 0.0
-	slash.visible = false
-	_move_remaining = dodge_distance
-	_spawn_ghosts()
-	Audio.play_varied("dodge", -7.0)
+	_evade.start_dodge(direction)
 
 
 func _process_dodge(delta: float) -> void:
-	_state_time += delta
-	var frame := int(_state_time * fps)
-
-	invulnerable = frame >= dodge_invuln_from - 1 and frame <= dodge_invuln_to - 1
-	_apply_visual_alpha()
-
-	# 按「剩余距离」推进，保证正好 160px（按时间结束会少算一帧）
-	var speed := dodge_distance / (float(dodge_frames) / fps)
-	var step := minf(speed * delta, _move_remaining)
-	_move_remaining -= step
-	velocity.x = _action_dir * (step / delta) if delta > 0.0 else 0.0
-
-	# 先走完这一帧，再判断结束（否则最后一帧的速度会被 _end_action 清零）
-	move_and_slide()
-
-	if _move_remaining <= 0.01 or _state_time >= float(dodge_frames + 1) / fps:
-		var followup := _trial_followup_buffered and skill2_cd <= 0.0 and is_on_floor()
-		_end_action()
-		if followup:
-			_start_skill2()
+	_evade.process_dodge(delta)
 
 
-# ---------------- 橙闪 ----------------
 func _start_dash() -> void:
-	state = State.DASH
-	_state_time = 0.0
-	_action_dir = _facing
-	dash_cd = dash_cooldown
-	_hit_done = false
-	_hit_ids.clear()
-	velocity.x = 0.0
-	slash.visible = true
-	_move_remaining = dash_distance
-	Audio.play("dash", -3.0)
+	_evade.start_dash()
 
 
 func _process_dash(delta: float) -> void:
-	_state_time += delta
-	var frame := int(_state_time * fps)
-
-	invulnerable = frame >= dash_invuln_from - 1 and frame <= dash_invuln_to - 1
-	_apply_visual_alpha()
-
-	# 正好推进 220px，推进完立刻停住
-	if _move_remaining > 0.01 and _state_time < float(dash_move_frames + 1) / fps:
-		var speed := dash_distance / (float(dash_move_frames) / fps)
-		var step := minf(speed * delta, _move_remaining)
-		_move_remaining -= step
-		velocity.x = _action_dir * (step / delta) if delta > 0.0 else 0.0
-	else:
-		velocity.x = 0.0
-		slash.visible = false
-
-	if invulnerable and not _hit_done:
-		_hit_done = true
-		_do_hit(dash_mult, dash_knockback, hitbox_offset)
-
-	var finished := _state_time >= float(dash_frames) / fps
-	if finished:
-		velocity.x = 0.0
-	move_and_slide()
-
-	# 雷痕命中后保留无敌帧，结束时可以用重斩取消余下收招。
-	if _trial_skill_hit and _trial_followup_buffered and not invulnerable and is_on_floor():
-		_end_action()
-		_facing = _input_dir()
-		visual.scale.x = _facing
-		_start_attack(0)
-	elif finished:
-		_end_action()
+	_evade.process_dash(delta)
 
 
 # ---------------- 逆鳞（L） ----------------
