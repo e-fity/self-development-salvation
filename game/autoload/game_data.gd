@@ -11,6 +11,12 @@ var player: Dictionary = {}
 var enemies: Dictionary = {}
 var boss: Dictionary = {}
 
+## 最近一次加载发现的问题：未知字段（拼写错误）或类型不匹配。
+## 冒烟测试断言为空；这样字段拼错会在 CI 失败，而不是只留一条运行时 warning。
+var validation_errors: Array[String] = []
+
+const META_KEYS := ["version", "_comment"]
+
 ## 内置默认值：与 data/*.json 初始内容一致，作为兜底
 ## 冒烟测试会断言两者的重叠字段同值（规约 DATA-6），改 JSON 时同步改这里
 const DEFAULT_PLAYER := {
@@ -83,9 +89,12 @@ func _ready() -> void:
 
 ## 重读数值表；角色在各自的 _ready 中读取配置，当前实例会保留已缓存的数值。
 func reload() -> void:
+	validation_errors.clear()
 	player = _load(PLAYER_PATH, DEFAULT_PLAYER)
 	enemies = _load(ENEMIES_PATH, DEFAULT_ENEMIES)
 	boss = _load(BOSS_PATH, DEFAULT_BOSS)
+	for error in validation_errors:
+		push_error("[数值] " + error)
 
 
 func _load(path: String, fallback: Dictionary) -> Dictionary:
@@ -106,7 +115,55 @@ func _load(path: String, fallback: Dictionary) -> Dictionary:
 		push_warning("[数值] %s 第 %d 行格式错误，使用内置默认值" % [path, json.get_error_line()])
 		return base
 
-	return _merge(base, json.data)
+	var overrides: Dictionary = json.data
+	var label := path.get_file().get_basename()
+	_validate(base, overrides, label, validation_errors)
+	return _merge(base, overrides)
+
+
+## 默认表就是 schema：未知键（拼写错误）和类型不匹配都算错误。
+## 不单独维护 JSON Schema 文件，避免默认值、JSON、schema 三处漂移。
+func validate_overrides(base: Dictionary, over: Dictionary, label := "data") -> Array[String]:
+	var errors: Array[String] = []
+	_validate(base, over, label, errors)
+	return errors
+
+
+func _validate(base: Dictionary, over: Dictionary, path: String, errors: Array[String]) -> void:
+	for key in over.keys():
+		var name := String(key)
+		if META_KEYS.has(name):
+			continue
+		var label := "%s.%s" % [path, name]
+		if not base.has(name):
+			errors.append("%s 是未知字段（拼写错误？）" % label)
+			continue
+		_validate_value(base[name], over[key], label, errors)
+
+
+func _validate_value(base: Variant, over: Variant, label: String, errors: Array[String]) -> void:
+	if typeof(base) == TYPE_DICTIONARY:
+		if typeof(over) != TYPE_DICTIONARY:
+			errors.append("%s 应为对象，实际 %s" % [label, type_string(typeof(over))])
+			return
+		_validate(base, over, label, errors)
+	elif typeof(base) == TYPE_ARRAY:
+		if typeof(over) != TYPE_ARRAY:
+			errors.append("%s 应为数组，实际 %s" % [label, type_string(typeof(over))])
+			return
+		if base.size() != over.size():
+			errors.append("%s 元素数 %d，期望 %d" % [label, over.size(), base.size()])
+			return
+		for i in base.size():
+			_validate_value(base[i], over[i], "%s[%d]" % [label, i], errors)
+	elif not _same_type(base, over):
+		errors.append("%s 类型 %s，期望 %s" % [label, type_string(typeof(over)), type_string(typeof(base))])
+
+
+func _same_type(base: Variant, over: Variant) -> bool:
+	if typeof(base) == typeof(over):
+		return true
+	return _is_number(base) and _is_number(over)
 
 
 ## 深合并：JSON 里缺的键保留默认值，多出来的键忽略。

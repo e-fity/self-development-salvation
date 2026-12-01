@@ -142,7 +142,7 @@ Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)�
 echo $LASTEXITCODE    # 0 = 全过，1 = 有失败项
 ```
 
-当前基线为 **285 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
+当前基线为 **297 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
 
 一键门禁（静态检查，可追加 Godot 资源导入和回归）：
 
@@ -175,17 +175,17 @@ echo $LASTEXITCODE    # 0 = 44 项全过，截图与 auto_accept.json 在 $SALVA
 - 敌人外观同样走表：`enemies.json` / `boss.json` 的 `skin`（`wanderer` / `raven` / `warden`）与 `palette`（`primary` / `secondary` / `accent` / `trim`，`[r,g,b]` 0–1）；改颜色不用动代码
 
 修改 JSON 后，从编辑器重新运行项目即可应用新数值。`Data.reload()` 只重读内存数值表，现有角色会保留创建时读取的配置。
-格式固定为 2 空格缩进（见[代码规约](docs/代码规约.md) DATA-1/DATA-2）。字段缺失回落到 `game/autoload/game_data.gd` 里的 `DEFAULT_*`；类型不对（如把 `move` 写成数字）会告警并保留默认值，不会让角色脚本崩。默认表与 JSON 的重叠字段必须同值，冒烟测试会断言（规约 DATA-6）。
+格式固定为 2 空格缩进（见[代码规约](docs/代码规约.md) DATA-1/DATA-2）。字段缺失回落到 `game/autoload/game_data.gd` 里的 `DEFAULT_*`；类型不对（如把 `move` 写成数字）会告警并保留默认值，不会让角色脚本崩。默认表同时充当 schema：未知字段（拼写错误）和类型错误会记入 `Data.validation_errors` 并让冒烟测试失败，默认表与 JSON 的重叠字段也必须同值（规约 DATA-6）。
 
 ## 存档
 
-- 默认路径：`%APPDATA%\Godot\app_userdata\salvation\save.json`，上一份为 `save.bak`
+- 默认路径：`%APPDATA%\Godot\app_userdata\salvation\save.json`，上一份为 `save.bak`，写档中转文件为 `save.old`
 - 登录账号使用独立目录 `accounts/<账号 id>/save.json`；退出登录后回到访客存档。账号 id 由账号服务提供，不安全字符会哈希成 `u_<hash>` 目录，避免路径穿越
 - 勾选「记住登录」时，会话令牌保存到存档目录的 `account-session.dat`，用本机设备 ID 派生的密钥加密；不勾选则只保存在内存，关闭游戏即丢弃
 - 正常运行时可用 `SALVATION_SAVE_DIR` 指定独立存档目录，首次写入时自动创建
-- 写档先生成 `save.tmp`，再把旧主档转为 `save.bak`，最后用临时档替换主档。主档损坏时读取备份，恢复后再次写入失败的边界见[代码审查报告](docs/代码审查报告.md)。
+- 写档先生成 `save.tmp`，把旧主档改名为 `save.old`，临时档就位成功后才把 `save.old` 轮转为 `save.bak`。替换失败时 `save.old` 改回主档，`save.bak` 全程保留；读档顺序是主档 → `save.bak` → `save.old` → 默认值。
 - **检查点自动存档（R11）**：踩到检查点即写档（`progress.checkpoint`），最后一个检查点「神龛」额外记录 `progress.shrine_taken` 并只回满一次血与能量；标题页「继续」从该检查点开始，「开始游戏」清空进度重开；通关后进度自动清空
-- 存档字段：`version / gold / best_grade / best_time / clears / settings{bgm,sfx,shake,numbers,tutorial} / progress{checkpoint,shrine_taken}`；`version` 已升到 2，v1 旧档自动补默认进度；字段类型异常按默认值丢弃，不会崩
+- 存档字段：`version / gold / best_grade / best_time / clears / settings{bgm,sfx,shake,numbers,tutorial} / progress{checkpoint,shrine_taken}`；`version` 已升到 2，迁移按 `_migrate_0_to_1 → _migrate_1_to_2` 顺序执行，以后加 v3 只需新增一步；字段类型异常按默认值丢弃，不会崩
 
 ## 本地账号服务
 

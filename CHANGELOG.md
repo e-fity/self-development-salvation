@@ -22,10 +22,12 @@
 - 错误提示：存档写入失败、备份恢复、账号请求失败等玩家可感知错误通过顶部提示条显示，并附日志路径。
 - 账号服务：支持 `SALVATION_ACCOUNTS_*` 环境变量、`/healthz`、反向代理信任、生产环境 HTTPS/来源/邮件校验、Resend/Webhook 邮件投递和 SIGTERM 优雅退出。
 - 工程：新增 CycloneDX SBOM（`docs/sbom.cdx.json`）和[第三方依赖与许可](docs/第三方依赖与许可.md)清单。
+- 数值表：默认表同时作为 schema，未知字段（拼写错误）和类型错误会记入 `Data.validation_errors` 并让冒烟测试失败，不再只留运行时告警。
 
 ### 修复
 
 - 门禁：`check.py --godot` 失败时列出失败断言、引擎错误行、复现命令和完整日志路径，不再只回显日志末尾 6 行；日志固定写到 `_backup/check-godot.log`。
+- 存档：写档改为 `tmp → save.old → 新主档 → save.bak`，新主档就位前不再删除备份；读档增加 `save.old` 回落，版本迁移改为按 `_migrate_N_to_N+1` 顺序执行。
 - 夜巡切阶段时取消旧招式，暂停时冻结出招与破防计时。
 
 ### 计划中

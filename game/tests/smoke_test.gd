@@ -38,6 +38,7 @@ func _ready() -> void:
 	_check_data()
 	_check_save()
 	_check_save_isolation()
+	_check_save_migrations()
 	_check_log_notice()
 	_check_progress()
 	_check_results()
@@ -120,6 +121,13 @@ func _check_data() -> void:
 	_check(_same_value(Data.enemies, Data.DEFAULT_ENEMIES), "enemies.json 与默认表同值")
 	_check(_same_value(Data.boss, Data.DEFAULT_BOSS), "boss.json 与默认表同值")
 
+	# 默认表就是 schema：字段拼错、类型写错都必须被 check 出来
+	_check(Data.validation_errors.is_empty(), "数值表字段与类型均有定义")
+	var typo := Data.validate_overrides(Data.DEFAULT_PLAYER, {"move": {"speeed": 1.0}})
+	_check(typo.size() == 1 and typo[0].contains("speeed"), "未知字段被校验拒绝")
+	var wrong_type := Data.validate_overrides(Data.DEFAULT_PLAYER, {"move": {"speed": "快"}})
+	_check(wrong_type.size() == 1 and wrong_type[0].contains("类型"), "类型错误被校验拒绝")
+
 	# _merge 类型校验：标量不能覆盖字典，否则 player.gd 的 Dictionary 取值会崩
 	var scalar_over_dict: Dictionary = Data._merge(
 			Data.DEFAULT_PLAYER.duplicate(true), {"move": 5, "stats": "坏"})
@@ -162,11 +170,20 @@ func _check_save() -> void:
 	Save.data["gold"] = 654
 	_check(Save.save_data(), "第二次写入")
 	_check(FileAccess.file_exists(Save.abs_bak_path()), "旧档降级为 save.bak")
+	_check(not FileAccess.file_exists(Save.abs_old_path()), "成功写档后不残留 save.old")
 
 	# 主档损坏 → 从 bak 恢复上一份
 	_write_text(Save.abs_save_path(), "{ 这不是 JSON ")
 	Save.load_data()
 	_check_eq(int(Save.data.get("gold", 0)), 321, "主档损坏时从 save.bak 恢复")
+
+	# 主档与备份都不可用 → 从 save.old 恢复（模拟改名后、新主档就位前崩溃）
+	var dir := DirAccess.open(Save.abs_save_path().get_base_dir())
+	dir.remove("save.json")
+	dir.remove("save.bak")
+	_write_json(Save.abs_old_path(), {"gold": 777})
+	Save.load_data()
+	_check_eq(int(Save.data.get("gold", 0)), 777, "主档和备份都缺失时从 save.old 恢复")
 
 	# settings 被写成字符串：不能崩，其余字段照读，settings 回落默认
 	_write_json(Save.abs_save_path(), {"gold": 55, "settings": "坏"})
@@ -242,6 +259,24 @@ func _check_save_isolation() -> void:
 	Save.set_profile("")
 	Save.data = backup
 	Save.save_data()
+
+
+# ---------------- Save：版本迁移链 ----------------
+func _check_save_migrations() -> void:
+	print("[Save] 版本迁移")
+	var v1 := {"version": 1, "gold": 7}
+	var migrated: Dictionary = Save.migrate_data(v1)
+	_check_eq(int(migrated.get("version", 0)), Save.VERSION, "v1 迁移到当前版本")
+	_check_eq(int(migrated.get("gold", 0)), 7, "迁移保留已有字段")
+	_check_eq(typeof(migrated.get("progress")), TYPE_DICTIONARY, "v1 补齐 progress 段")
+	_check_eq(int(migrated["progress"].get("checkpoint", 99)), -1, "progress 默认无进度")
+
+	var v0 := Save.migrate_data({})
+	_check_eq(int(v0.get("version", 0)), Save.VERSION, "无版本号旧档迁移到当前版本")
+
+	var future := Save.migrate_data({"version": 99, "gold": 3})
+	_check_eq(int(future.get("version", 0)), Save.VERSION, "未来版本按当前版本读取")
+	_check_eq(int(future.get("gold", 0)), 3, "未来版本仍保留可读字段")
 
 
 # ---------------- Save：检查点进度（R11） ----------------

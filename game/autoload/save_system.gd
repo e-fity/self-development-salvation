@@ -2,8 +2,8 @@ extends Node
 ## 存档系统：访客 user://save.json；登录账号 user://accounts/<id>/save.json
 ## 四条硬要求（PRD 8.4 / 14-9）：
 ##   1. 带 version 字段，预留迁移
-##   2. 原子写入：先写 save.tmp，旧档降级为 save.bak，再把 tmp 改名成主档
-##   3. 主档损坏 / 缺失时回落到 save.bak，再不行才回默认值，绝不崩
+##   2. 原子写入：先写 save.tmp，旧主档改名 save.old，tmp 就位后再轮转为 save.bak
+##   3. 主档损坏 / 缺失时回落到 save.bak，再回落到 save.old，最后才用默认值，绝不崩
 ##   4. 字段类型异常（如 settings 被写成字符串）按类型校验丢弃，不崩
 ##
 ## 调试便利：设置环境变量 SALVATION_SAVE_DIR 可把存档改到指定目录
@@ -13,6 +13,7 @@ const VERSION := 2
 const SAVE_NAME := "save.json"
 const TMP_NAME := "save.tmp"
 const BAK_NAME := "save.bak"
+const OLD_NAME := "save.old"
 
 ## 评价高低：S > A > B
 const GRADE_RANK := {"": 0, "B": 1, "A": 2, "S": 3}
@@ -28,6 +29,7 @@ var _dir := "user://"
 var _save_path := "user://save.json"
 var _tmp_path := "user://save.tmp"
 var _bak_path := "user://save.bak"
+var _old_path := "user://save.old"
 
 
 func _ready() -> void:
@@ -95,6 +97,7 @@ func _apply_paths() -> void:
 	_save_path = _dir + SAVE_NAME
 	_tmp_path = _dir + TMP_NAME
 	_bak_path = _dir + BAK_NAME
+	_old_path = _dir + OLD_NAME
 
 
 ## 测试与调试用：把存档路径转成绝对路径；游戏逻辑只用 _save_path 等内部路径
@@ -104,6 +107,10 @@ func abs_save_path() -> String:
 
 func abs_bak_path() -> String:
 	return ProjectSettings.globalize_path(_bak_path)
+
+
+func abs_old_path() -> String:
+	return ProjectSettings.globalize_path(_old_path)
 
 
 ## 进行中的关卡进度：已到达的检查点下标，-1 表示没有进度
@@ -168,10 +175,15 @@ func load_data() -> Dictionary:
 		if not backup.is_empty():
 			Log.report_warning("主存档不可用，已从备份恢复。", abs_save_path())
 			loaded = backup
+	if loaded.is_empty():
+		var previous := _read_json_file(_old_path)
+		if not previous.is_empty():
+			Log.report_warning("主存档与备份不可用，已从上一份主档恢复。", abs_old_path())
+			loaded = previous
 
 	if not loaded.is_empty():
 		_apply_loaded(loaded)
-	data = _migrate(data)
+	data = migrate_data(data)
 	return data
 
 
@@ -258,16 +270,37 @@ func _is_number(v: Variant) -> bool:
 	return typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT
 
 
-## 版本迁移入口：以后加字段时在这里补
-func _migrate(d: Dictionary) -> Dictionary:
+## 版本迁移入口：每一步一个函数，按版本号顺序执行。
+## 加 v3 时只加 `_migrate_2_to_3()`，不要把判断继续堆进这里。
+func migrate_data(d: Dictionary) -> Dictionary:
 	var version := int(d.get("version", 0))
-	if version < VERSION:
-		d["version"] = VERSION
+	if version < 0:
+		version = 0
 	if version > VERSION:
 		push_warning("[存档] 存档版本比游戏新（%d），按当前版本读取" % version)
-		d["version"] = VERSION
+		version = VERSION
 
-	# v1 → v2：旧档没有 progress 段，补默认值，不能因为缺键读成空进度
+	var guard := 0
+	while version < VERSION and guard < 16:
+		var method := "_migrate_%d_to_%d" % [version, version + 1]
+		if not has_method(method):
+			push_error("[存档] 缺少迁移步骤 %s" % method)
+			break
+		call(method, d)
+		version += 1
+		d["version"] = version
+		guard += 1
+	d["version"] = VERSION
+	return d
+
+
+## v0 是没有版本号的旧档；顶层缺省由 _apply_loaded 补齐，这里只建立版本号。
+func _migrate_0_to_1(_d: Dictionary) -> void:
+	pass
+
+
+## v1 → v2：旧档没有 progress 段，补默认值，不能因为缺键读成空进度。
+func _migrate_1_to_2(d: Dictionary) -> void:
 	var base: Dictionary = default_data()["progress"]
 	var p: Variant = d.get("progress")
 	if typeof(p) != TYPE_DICTIONARY:
@@ -277,7 +310,6 @@ func _migrate(d: Dictionary) -> Dictionary:
 			if not p.has(key):
 				p[key] = base[key]
 		d["progress"] = p
-	return d
 
 
 ## 写入顺序：tmp → 旧档降级 bak → tmp 改名主档；最后一步失败时尝试回滚。
@@ -292,27 +324,48 @@ func save_data() -> bool:
 		return _save_failed("无法写入临时文件：" + ProjectSettings.globalize_path(_tmp_path))
 	f.store_string(JSON.stringify(data, "\t"))
 	f.flush()
+	var write_error := f.get_error()
 	f.close()
+	if write_error != OK:
+		return _save_failed("临时文件写入失败（%s）：%s" % [
+				error_string(write_error), ProjectSettings.globalize_path(_tmp_path)])
 
 	var dir := DirAccess.open(_dir)
 	if dir == null:
 		return _save_failed("无法打开存档目录：" + ProjectSettings.globalize_path(_dir))
 
-	# 旧主档先降级成备份：rename 只换名字不写内容，比「删旧档」安全
-	if dir.file_exists(SAVE_NAME):
-		if dir.file_exists(BAK_NAME) and dir.remove(BAK_NAME) != OK:
-			dir.remove(TMP_NAME)
-			return _save_failed("无法删除旧备份：" + ProjectSettings.globalize_path(_bak_path))
-		if dir.rename(SAVE_NAME, BAK_NAME) != OK:
-			dir.remove(TMP_NAME)
-			return _save_failed("无法备份旧存档：" + abs_save_path())
+	# 第 1 步：旧主档改名为 save.old。此时 save.bak 原封不动，
+	# 即使下一步失败，至少还有一份可读备份。
+	if dir.file_exists(OLD_NAME) and dir.remove(OLD_NAME) != OK:
+		_discard_tmp(dir)
+		return _save_failed("无法清理上次的临时主档：" + abs_old_path())
+	var had_main := dir.file_exists(SAVE_NAME)
+	if had_main and dir.rename(SAVE_NAME, OLD_NAME) != OK:
+		_discard_tmp(dir)
+		return _save_failed("无法暂存旧存档：" + abs_save_path())
 
+	# 第 2 步：新主档就位；失败则把 save.old 改回主档，备份仍然可读
 	if dir.rename(TMP_NAME, SAVE_NAME) != OK:
-		dir.remove(TMP_NAME)
-		if not dir.file_exists(SAVE_NAME) and dir.file_exists(BAK_NAME):
-			dir.rename(BAK_NAME, SAVE_NAME)
+		_discard_tmp(dir)
+		if had_main and dir.file_exists(OLD_NAME):
+			if dir.rename(OLD_NAME, SAVE_NAME) != OK:
+				push_warning("[存档] 回滚主档失败：" + abs_save_path())
 		return _save_failed("无法替换存档文件：" + abs_save_path())
+
+	# 第 3 步：新主档已就位，才把上一份主档轮转为备份。
+	# 删除/改名失败只告警：主档已可用，旧备份可以下次再轮转。
+	if had_main:
+		if dir.file_exists(BAK_NAME) and dir.remove(BAK_NAME) != OK:
+			push_warning("[存档] 无法删除旧备份，保留 save.old：" + abs_bak_path())
+		elif dir.rename(OLD_NAME, BAK_NAME) != OK:
+			push_warning("[存档] 无法轮转备份，保留 save.old：" + abs_bak_path())
 	return true
+
+
+## 失败路径清理临时文件；清理失败本身只告警，不覆盖真正的写档错误。
+func _discard_tmp(dir: DirAccess) -> void:
+	if dir.file_exists(TMP_NAME) and dir.remove(TMP_NAME) != OK:
+		push_warning("[存档] 无法清理临时文件：" + ProjectSettings.globalize_path(_tmp_path))
 
 
 ## 存档失败必须让玩家看见：写日志 + 顶部提示条
