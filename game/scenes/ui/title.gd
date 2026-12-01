@@ -18,6 +18,7 @@ var _game_menu: VBoxContainer
 var _identity_label: Label
 var _email_field: LineEdit
 var _otp_field: LineEdit
+var _remember_check: CheckBox
 var _request_code_btn: Button
 var _verify_code_btn: Button
 var _guest_btn: Button
@@ -34,8 +35,26 @@ var _account_busy := false
 func _ready() -> void:
 	_build()
 	_report_state()
+	_restore_session()
 	Audio.hook_buttons(self)
 	Audio.start_music()
+
+
+func _restore_session() -> void:
+	if Accounts.has_identity():
+		return
+	_set_account_busy(true)
+	_account_status.text = "正在恢复上次登录…"
+	var restored := await Accounts.restore_session()
+	if not is_inside_tree():
+		return
+	_set_account_busy(false)
+	if restored:
+		Save.set_profile(Accounts.user_id())
+		Settings.apply()
+		_refresh_identity_menu()
+	else:
+		_account_status.text = ""
 
 
 func _build() -> void:
@@ -167,6 +186,13 @@ func _build_account_form() -> void:
 	_otp_field = _add_account_row("6 位验证码", 6, _verify_code_btn)
 	_otp_field.text_submitted.connect(func(_text: String) -> void: _on_verify_code())
 
+	_remember_check = CheckBox.new()
+	_remember_check.text = "记住登录（本机加密保存）"
+	_remember_check.button_pressed = false
+	_remember_check.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_remember_check.add_theme_font_size_override("font_size", 18)
+	_account_form.add_child(_remember_check)
+
 	_account_status = Label.new()
 	_account_status.custom_minimum_size = Vector2(560, 32)
 	_account_status.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -238,6 +264,7 @@ func _set_account_busy(busy: bool) -> void:
 	_request_code_btn.disabled = busy
 	_verify_code_btn.disabled = busy
 	_guest_btn.disabled = busy
+	_remember_check.disabled = busy
 	_email_field.editable = not busy
 	_otp_field.editable = not busy
 
@@ -282,7 +309,7 @@ func _on_verify_code() -> void:
 		return
 	_set_account_busy(true)
 	_account_status.text = "正在验证…"
-	var problem := await Accounts.verify_code(email, otp)
+	var problem := await Accounts.verify_code(email, otp, _remember_check.button_pressed)
 	if not is_inside_tree():
 		return
 	_set_account_busy(false)

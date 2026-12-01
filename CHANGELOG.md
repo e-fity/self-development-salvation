@@ -12,11 +12,16 @@
 - 蓝橙增加跑跳、落地、闪避和挥刀姿态。近战小怪增加步态、举刀与挥刀，雨鸦增加步态和开火后坐。
 - 雨巷试炼加入清场选房和夜巡终战，可从标题页进入。残巷的余烬让逆鳞命中后刷新闪避，断桥的雷痕让橙闪命中后接一次地面第三段重斩。
 - CI：推送与 PR 增加 Godot 冒烟 job（资源导入 + 冒烟断言 + 关卡/标题场景），打 tag 时仍由发布流程覆盖；Godot 安装抽成 composite action 并缓存，重复运行省去一次约 120MB 下载。
-- CI：账号服务的 3 个 HTTP 回归用例接入推送与 PR（`npm ci` + `node --test`，独立 `server` job，使用锁文件缓存）。
+- CI：账号服务的 5 个 HTTP 回归用例接入推送与 PR（`npm ci` + `node --test`，独立 `server` job，使用锁文件缓存）。
 - 发布：Godot 版本收敛到 `tools/godot-version.txt`，编辑器与导出模板按 `tools/godot-sha256.txt` 校验；导出后由 `windows-latest` 启动一次 exe 冒烟，失败则不附到 Release。
 - 发布：exe 写入 `file_version` / `product_version`（0.2.0.0）；配置 `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secret 时用 osslsigncode 做 Authenticode 签名，未配置则跳过。
 - 账号：登录后使用按账号 id 隔离的存档目录，访客存档保持不变；标题页新增「退出登录」，退出后回到访客存档并清空本地会话。
 - 账号：标题页新增「导出账号数据」和「删除账号」。导出把账号 ID、邮箱与当前存档写到 `account-export.json`；删除会清理该邮箱的测试验证码邮件并失效全部会话，成功后回到访客身份，本地存档目录保留。
+- 账号：可选「记住登录」。勾选后会话令牌写入按设备密钥加密的 `account-session.dat`，启动时向服务端校验；退出登录、删除账号或选择访客都会清除。
+- 运行日志：新增 `Log` 单例，日志写入 `user://logs/game.log` 并轮转；启动时检测上次异常退出，设置面板可打开日志目录。
+- 错误提示：存档写入失败、备份恢复、账号请求失败等玩家可感知错误通过顶部提示条显示，并附日志路径。
+- 账号服务：支持 `SALVATION_ACCOUNTS_*` 环境变量、`/healthz`、反向代理信任、生产环境 HTTPS/来源/邮件校验、Resend/Webhook 邮件投递和 SIGTERM 优雅退出。
+- 工程：新增 CycloneDX SBOM（`docs/sbom.cdx.json`）和[第三方依赖与许可](docs/第三方依赖与许可.md)清单。
 
 ### 修复
 

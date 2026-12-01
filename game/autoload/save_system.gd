@@ -166,7 +166,7 @@ func load_data() -> Dictionary:
 	if loaded.is_empty():
 		var backup := _read_json_file(_bak_path)
 		if not backup.is_empty():
-			push_warning("[存档] 主档不可用，已从 %s 恢复" % BAK_NAME)
+			Log.report_warning("主存档不可用，已从备份恢复。", abs_save_path())
 			loaded = backup
 
 	if not loaded.is_empty():
@@ -181,7 +181,7 @@ func _read_json_file(path: String) -> Dictionary:
 		return {}
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
-		push_warning("[存档] 打不开 %s" % path)
+		Log.report_warning("存档文件无法读取，已按空档处理。", ProjectSettings.globalize_path(path))
 		return {}
 	var text := f.get_as_text()
 	f.close()
@@ -193,7 +193,8 @@ func _read_json_file(path: String) -> Dictionary:
 	var json := JSON.new()
 	var err := json.parse(text)
 	if err != OK or typeof(json.data) != TYPE_DICTIONARY:
-		push_warning("[存档] %s 损坏（第 %d 行），尝试备份" % [path, json.get_error_line()])
+		Log.report_warning("存档文件损坏，已尝试从备份恢复。", "第 %d 行：%s" % [
+			json.get_error_line(), ProjectSettings.globalize_path(path)])
 		return {}
 	return json.data
 
@@ -288,35 +289,36 @@ func save_data() -> bool:
 
 	var f := FileAccess.open(_tmp_path, FileAccess.WRITE)
 	if f == null:
-		push_error("[存档] 写不了临时文件：%s" % _tmp_path)
-		return false
+		return _save_failed("无法写入临时文件：" + ProjectSettings.globalize_path(_tmp_path))
 	f.store_string(JSON.stringify(data, "\t"))
 	f.flush()
 	f.close()
 
 	var dir := DirAccess.open(_dir)
 	if dir == null:
-		push_error("[存档] 打不开目录：%s" % _dir)
-		return false
+		return _save_failed("无法打开存档目录：" + ProjectSettings.globalize_path(_dir))
 
 	# 旧主档先降级成备份：rename 只换名字不写内容，比「删旧档」安全
 	if dir.file_exists(SAVE_NAME):
 		if dir.file_exists(BAK_NAME) and dir.remove(BAK_NAME) != OK:
-			push_error("[存档] 删不掉旧备份，放弃本次写入")
 			dir.remove(TMP_NAME)
-			return false
+			return _save_failed("无法删除旧备份：" + ProjectSettings.globalize_path(_bak_path))
 		if dir.rename(SAVE_NAME, BAK_NAME) != OK:
-			push_error("[存档] 备份旧档失败，放弃本次写入")
 			dir.remove(TMP_NAME)
-			return false
+			return _save_failed("无法备份旧存档：" + abs_save_path())
 
 	if dir.rename(TMP_NAME, SAVE_NAME) != OK:
-		push_error("[存档] 替换存档失败，尝试回滚")
 		dir.remove(TMP_NAME)
 		if not dir.file_exists(SAVE_NAME) and dir.file_exists(BAK_NAME):
 			dir.rename(BAK_NAME, SAVE_NAME)
-		return false
+		return _save_failed("无法替换存档文件：" + abs_save_path())
 	return true
+
+
+## 存档失败必须让玩家看见：写日志 + 顶部提示条
+func _save_failed(reason: String) -> bool:
+	Log.report_error("存档写入失败，本次进度可能没有保存。", reason)
+	return false
 
 
 ## 首次写档时目录可能不存在（例如 SALVATION_SAVE_DIR 指到新目录）
@@ -325,7 +327,7 @@ func _ensure_dir() -> bool:
 	if DirAccess.dir_exists_absolute(abs_dir):
 		return true
 	if DirAccess.make_dir_recursive_absolute(abs_dir) != OK:
-		push_error("[存档] 建不了目录：%s" % abs_dir)
+		Log.report_error("存档写入失败，本次进度可能没有保存。", "无法创建目录：" + abs_dir)
 		return false
 	return true
 

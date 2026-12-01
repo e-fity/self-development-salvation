@@ -38,6 +38,7 @@ func _ready() -> void:
 	_check_data()
 	_check_save()
 	_check_save_isolation()
+	_check_log_notice()
 	_check_progress()
 	_check_results()
 	await _check_player()
@@ -73,6 +74,23 @@ func _check(ok: bool, what: String) -> void:
 
 func _check_eq(actual: Variant, expected: Variant, what: String) -> void:
 	_check(actual == expected, "%s（实际 %s，期望 %s）" % [what, var_to_str(actual), var_to_str(expected)])
+
+
+# ---------------- Log / Notice ----------------
+func _check_log_notice() -> void:
+	print("[Log] 运行日志与错误提示")
+	_check(FileAccess.file_exists(Log.log_path()), "日志文件已创建")
+	_check(Log.tail(500).contains("启动"), "日志包含启动记录")
+	Notice.clear()
+	var messages: Array[String] = []
+	var capture := func(message: String, _detail: String) -> void:
+		messages.append(message)
+	Log.user_error.connect(capture)
+	Log.report_error("冒烟测试错误提示", "仅测试")
+	Log.user_error.disconnect(capture)
+	_check(messages.size() == 1, "错误日志发出用户提示信号")
+	_check(Notice.message_text().contains("冒烟测试错误提示"), "错误提示条显示内容")
+	Notice.clear()
 
 
 # ---------------- Data ----------------

@@ -151,6 +151,20 @@ test("deletes the signed-in account and invalidates its session", async (t) => {
     }
 });
 
+test("serves health checks without origin restrictions", async (t) => {
+    const directory = await fixture(t);
+    const service = await startAccountServer({ directory, port: 0 });
+    try {
+        const response = await fetch(service.origin + "/healthz", {
+            headers: { Origin: "https://unrelated.example.test" },
+        });
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { ok: true });
+    } finally {
+        await service.server[Symbol.asyncDispose]();
+    }
+});
+
 test("rejects requests from a different origin and expires unused codes", async (t) => {
     const directory = await fixture(t);
     const service = await startAccountServer({ directory, port: 0 });

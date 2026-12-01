@@ -52,6 +52,12 @@ func _build() -> void:
 	_check_row(box, "显示伤害数字", "numbers")
 	_check_row(box, "显示教学提示", "tutorial")
 
+	var logs := Button.new()
+	logs.text = "打开日志目录"
+	logs.custom_minimum_size = Vector2(0, 44)
+	logs.pressed.connect(_open_logs)
+	box.add_child(logs)
+
 	var back := Button.new()
 	back.text = "返回"
 	back.custom_minimum_size = Vector2(0, 52)
@@ -115,6 +121,12 @@ func _check_row(parent: VBoxContainer, text: String, key: String) -> void:
 		Save.set_setting(key, on)
 		Settings.apply())
 	parent.add_child(check)
+
+
+func _open_logs() -> void:
+	var error := OS.shell_open(ProjectSettings.globalize_path(Log.log_dir()))
+	if error != OK:
+		Log.report_error("无法打开日志目录。", Log.abs_log_path())
 
 
 func _close() -> void:

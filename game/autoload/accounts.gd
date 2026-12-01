@@ -12,12 +12,16 @@ var _guest := false
 var _email := ""
 var _user_id := ""
 var _session_token := ""
+var _session_path := "user://account-session.dat"
 
 
 func _ready() -> void:
 	var configured := OS.get_environment("SALVATION_ACCOUNTS_ORIGIN").strip_edges()
 	if not configured.is_empty():
 		_origin = configured.trim_suffix("/")
+	var save_dir := OS.get_environment("SALVATION_SAVE_DIR").strip_edges()
+	var base := save_dir.replace("\\", "/").trim_suffix("/") if not save_dir.is_empty() else "user://"
+	_session_path = base.path_join("account-session.dat")
 	_request = HTTPRequest.new()
 	_request.timeout = 5.0
 	_request.max_redirects = 0
@@ -44,6 +48,7 @@ func email() -> String:
 func choose_guest() -> void:
 	if not has_identity():
 		_guest = true
+		_clear_session_file()
 
 
 func identity_text() -> String:
@@ -68,7 +73,7 @@ func send_code(email: String) -> String:
 	return "" if reply["data"].get("success") == true else RESPONSE_ERROR
 
 
-func verify_code(email: String, otp: String) -> String:
+func verify_code(email: String, otp: String, remember := false) -> String:
 	var reply := await _post("/sign-in/email-otp", {"email": email, "otp": otp})
 	var problem: String = reply["error"]
 	if not problem.is_empty():
@@ -85,6 +90,10 @@ func verify_code(email: String, otp: String) -> String:
 		_session_token = token
 		_email = verified_email
 		_user_id = verified_id
+		if remember:
+			_save_session()
+		else:
+			_clear_session_file()
 	return ""
 
 
@@ -97,6 +106,7 @@ func logout() -> String:
 	_session_token = ""
 	_email = ""
 	_user_id = ""
+	_clear_session_file()
 	return str(reply.get("error", ""))
 
 
@@ -113,7 +123,105 @@ func delete_account() -> String:
 	_session_token = ""
 	_email = ""
 	_user_id = ""
+	_clear_session_file()
 	return ""
+
+
+## 启动时恢复「记住登录」的会话；没有会话文件时立即返回，不发请求。
+func restore_session() -> bool:
+	if has_account():
+		return true
+	var saved := _read_session_file()
+	var token := str(saved.get("token", ""))
+	if token.is_empty():
+		return false
+	var reply := await _get_json("/get-session", token)
+	if not str(reply.get("error", "")).is_empty():
+		if int(reply.get("status", 0)) in [401, 403]:
+			_clear_session_file()
+		return false
+	var data: Variant = reply.get("data")
+	if not data is Dictionary:
+		_clear_session_file()
+		return false
+	var user: Variant = data.get("user")
+	if not user is Dictionary or str(user.get("id", "")).is_empty():
+		_clear_session_file()
+		return false
+	_session_token = token
+	_email = str(user.get("email", saved.get("email", "")))
+	_user_id = str(user.get("id"))
+	_guest = false
+	return true
+
+
+func _save_session() -> void:
+	var payload := {
+		"token": _session_token,
+		"email": _email,
+		"user_id": _user_id,
+		"saved_at": Time.get_datetime_string_from_system(true),
+	}
+	var file := FileAccess.open_encrypted_with_pass(
+		_session_path, FileAccess.WRITE, _session_secret()
+	)
+	if file == null:
+		Log.report_warning("无法保存登录状态，下次启动需要重新登录。", _session_path)
+		return
+	file.store_string(JSON.stringify(payload))
+	file.close()
+
+
+func _read_session_file() -> Dictionary:
+	if not FileAccess.file_exists(_session_path):
+		return {}
+	var file := FileAccess.open_encrypted_with_pass(
+		_session_path, FileAccess.READ, _session_secret()
+	)
+	if file == null:
+		_clear_session_file()
+		return {}
+	var text := file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
+		_clear_session_file()
+		return {}
+	return json.data
+
+
+func _clear_session_file() -> void:
+	if FileAccess.file_exists(_session_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_session_path))
+
+
+## 本机加密密钥：设备 ID 派生。能挡住直接翻明文令牌，不能替代系统凭据库。
+func _session_secret() -> String:
+	var machine := OS.get_unique_id().strip_edges()
+	if machine.is_empty():
+		machine = "%s|%d" % [OS.get_name(), OS.get_processor_count()]
+	return ("salvation-session|" + machine).sha256_text()
+
+
+func _get_json(path: String, bearer: String) -> Dictionary:
+	var headers := PackedStringArray(["Origin: " + _origin])
+	if not bearer.is_empty():
+		headers.append("Authorization: Bearer " + bearer)
+	var sent := _request.request(_origin + "/api/auth" + path, headers, HTTPClient.METHOD_GET)
+	if sent != OK:
+		return {"error": CONNECT_ERROR, "status": 0}
+	var response: Array = await _request.request_completed
+	if response[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"error": CONNECT_ERROR, "status": 0}
+	var status: int = response[1]
+	var body: PackedByteArray = response[3]
+	var json := JSON.new()
+	if json.parse(body.get_string_from_utf8()) != OK:
+		return {"error": RESPONSE_ERROR, "status": status}
+	if status != 200:
+		var code := str(json.data.get("code", "")) if json.data is Dictionary else ""
+		return {"error": _error_text(code), "status": status}
+	return {"error": "", "data": json.data, "status": status}
 
 
 func _post(path: String, fields: Dictionary, bearer := "") -> Dictionary:

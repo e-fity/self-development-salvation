@@ -142,7 +142,7 @@ Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)�
 echo $LASTEXITCODE    # 0 = 全过，1 = 有失败项
 ```
 
-当前基线为 **281 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
+当前基线为 **285 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
 
 一键门禁（静态检查，可追加 Godot 资源导入和回归）：
 
@@ -153,7 +153,7 @@ python tools/check.py --godot  # 追加资源导入、冒烟测试和关卡/标�
 
 `--godot` 会先导入资源，可以从无缓存的检出目录直接运行。Godot 路径优先用 `--godot-bin`，其次用 `GODOT_BIN`，两者均未设置时使用 PATH。无法运行 Godot 时检查失败。失败时输出失败项（冒烟失败会带具体断言）、引擎错误行和复现命令，完整日志留在 `_backup/check-godot.log`（已忽略）。
 
-运行 `git config core.hooksPath .githooks` 启用提交前静态检查。GitHub Actions 的 `check` 在推送与 PR 上跑静态检查、Godot 冒烟（资源导入 + 冒烟断言 + 关卡/标题场景）和账号服务回归（独立临时库的 4 个 HTTP 用例），与本地 `--godot` 同一条命令；打 tag 时 Godot 部分由 `release` 在导出前执行，`check` 自动跳过以免重复。Godot 由 `.github/actions/setup-godot` 统一下载并缓存。提交前的自审条件见[工程规范](docs/工程规范.md#12-提交前检查清单)。
+运行 `git config core.hooksPath .githooks` 启用提交前静态检查。GitHub Actions 的 `check` 在推送与 PR 上跑静态检查、Godot 冒烟（资源导入 + 冒烟断言 + 关卡/标题场景）和账号服务回归（独立临时库的 5 个 HTTP 用例），与本地 `--godot` 同一条命令；打 tag 时 Godot 部分由 `release` 在导出前执行，`check` 自动跳过以免重复。Godot 由 `.github/actions/setup-godot` 统一下载并缓存。提交前的自审条件见[工程规范](docs/工程规范.md#12-提交前检查清单)。
 
 真窗口自动验收（开窗、注入按键、截图、采帧率，约 40 秒）：
 
@@ -181,6 +181,7 @@ echo $LASTEXITCODE    # 0 = 44 项全过，截图与 auto_accept.json 在 $SALVA
 
 - 默认路径：`%APPDATA%\Godot\app_userdata\salvation\save.json`，上一份为 `save.bak`
 - 登录账号使用独立目录 `accounts/<账号 id>/save.json`；退出登录后回到访客存档。账号 id 由账号服务提供，不安全字符会哈希成 `u_<hash>` 目录，避免路径穿越
+- 勾选「记住登录」时，会话令牌保存到存档目录的 `account-session.dat`，用本机设备 ID 派生的密钥加密；不勾选则只保存在内存，关闭游戏即丢弃
 - 正常运行时可用 `SALVATION_SAVE_DIR` 指定独立存档目录，首次写入时自动创建
 - 写档先生成 `save.tmp`，再把旧主档转为 `save.bak`，最后用临时档替换主档。主档损坏时读取备份，恢复后再次写入失败的边界见[代码审查报告](docs/代码审查报告.md)。
 - **检查点自动存档（R11）**：踩到检查点即写档（`progress.checkpoint`），最后一个检查点「神龛」额外记录 `progress.shrine_taken` 并只回满一次血与能量；标题页「继续」从该检查点开始，「开始游戏」清空进度重开；通关后进度自动清空
@@ -193,6 +194,13 @@ echo $LASTEXITCODE    # 0 = 44 项全过，截图与 auto_accept.json 在 $SALVA
 登录账号后还可以「导出账号数据」和「删除账号」。导出会把账号 ID、邮箱和当前存档写到存档目录下的 `account-export.json`；删除会调用账号服务删除账号与全部会话，并清理该邮箱的测试验证码邮件，成功后回到访客身份。删除要求登录会话在 24 小时内，超时会提示重新登录；本地存档目录不会自动删除。隐私与条款见[隐私政策](docs/隐私政策.md)和[服务条款](docs/服务条款.md)。
 
 本机测试账号时，先在仓库根目录运行 `npm.cmd --prefix server/accounts start`。在游戏里填邮箱并点「发送验证码」，然后点「打开测试收件箱」，在最新邮件 JSON 中找 `otp`。把 6 位验证码填回游戏，点「登录 / 注册」。首次验证会创建账号。访客进入可直接在本机游玩。接口和服务配置见[账号服务说明](server/accounts/README.md)。
+
+## 日志与错误提示
+
+- 运行日志默认写到 `user://logs/game.log`；可用 `SALVATION_LOG_DIR` 指定目录，或随 `SALVATION_SAVE_DIR` 落到存档目录下的 `logs/`。单文件超过 5MB 轮转，保留 `game.1.log`–`game.3.log`
+- 日志不记录密码、验证码或会话令牌；记录启动、场景、警告和错误。每次启动会检测上次是否正常退出，异常退出会在日志里标出
+- 存档写入失败、账号请求失败等玩家可感知的错误会显示在顶部提示条，并附日志路径；设置面板新增「打开日志目录」
+- 崩溃不会自动上传。需要排查时请提供 `logs/game.log` 和复现步骤
 
 ## 工具链
 
@@ -216,6 +224,8 @@ python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占�
 - [代码规约](docs/代码规约.md)：引用 Godot / PEP 8 / Google JSON / Conventional Commits 的代码级规则（MUST/SHOULD）
 - [验收清单](docs/验收清单.md)：PRD 10 条验收到「按键 → 预期现象」的操作步骤，配合 F2–F6 调试键使用
 - [迭代计划](docs/迭代计划.md)：R11–R18 的排期、任务卡、检测体系与审查机制
+- [隐私政策](docs/隐私政策.md) / [服务条款](docs/服务条款.md)：账号、邮箱、日志与数据删除的约定
+- [第三方依赖与许可](docs/第三方依赖与许可.md)：Godot、Node、better-auth 与素材许可；机器可读清单见 [SBOM](docs/sbom.cdx.json)
 - [CHANGELOG](CHANGELOG.md)：按 Keep a Changelog 记录的版本变更
 - [PRD v0.2 总结](docs/prd/游戏需求文档_v0.2_总结.md)：需求基线（Markdown 版）
 
@@ -225,6 +235,9 @@ python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占�
 - 蓝橙与小怪的动作通过代码驱动。蓝橙使用单张可选立绘，公开版本默认显示同样会动的灰盒角色。
 - `audio/sfx/hit_player.wav` 为素材预留，当前没有代码播放；其余音效均已接入。
 - 当前待修问题见[代码审查报告](docs/代码审查报告.md)的本轮复审记录。
+- Windows 包尚未配置 Authenticode 证书，SmartScreen 仍可能警告；证书 secret 的配置方法见发布一节。
+- 账号服务已支持生产环境变量、`/healthz`、HTTPS 反向代理和真实邮件投递，但域名、TLS 证书、邮件服务商与备份仍需部署时提供。
+- 「记住登录」用设备 ID 派生的密钥加密本机会话文件，不等同于操作系统凭据库；共用电脑建议不勾选。
 
 ## 许可
 
