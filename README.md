@@ -27,7 +27,7 @@
 │  ├─ autoload/            # Data / Fx / Save / Settings / Audio / Debug / Accounts 全局单例
 │  ├─ data/                # player.json / enemies.json / boss.json（战斗配置）
 │  ├─ scenes/
-│  │  ├─ player/           # player.tscn + player.gd + camera_shake.gd
+│  │  ├─ player/           # player.tscn + player.gd + player_pose.gd + camera_shake.gd
 │  │  ├─ enemies/          # enemy_dummy.* / enemy_ranged.* / enemy_projectile.* / boss.*
 │  │  ├─ combat/           # rect_query.gd（木桩、远程怪与 Boss 共用的矩形/圆形判定）
 │  │  ├─ levels/           # 原关卡与雨巷试炼场景
@@ -64,7 +64,7 @@
 
 ## 快速开始
 
-环境：Godot **4.7.x**（工程 features 为 `"4.7"`；PRD 写的是 4.4，升级后未回写文档）。
+环境：Godot **4.7.2**（工程 features 为 `"4.7"`；PRD 版本号也已回写为 4.7.2）。
 把 Godot 可执行文件路径写进 `GODOT_BIN`（Windows 的 console 版与图形版都可以）：
 
 ```powershell
@@ -223,6 +223,7 @@ python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占�
 - [工程规范](docs/工程规范.md)：目录职责、文件归位、流程与测试要求
 - [代码规约](docs/代码规约.md)：引用 Godot / PEP 8 / Google JSON / Conventional Commits 的代码级规则（MUST/SHOULD）
 - [验收清单](docs/验收清单.md)：PRD 10 条验收到「按键 → 预期现象」的操作步骤，配合 F2–F6 调试键使用
+- [试玩记录](docs/试玩记录.md)：R14 真人试玩的评价、关键数据与后续动作
 - [迭代计划](docs/迭代计划.md)：R11–R18 的排期、任务卡、检测体系与审查机制
 - [隐私政策](docs/隐私政策.md) / [服务条款](docs/服务条款.md)：账号、邮箱、日志与数据删除的约定
 - [第三方依赖与许可](docs/第三方依赖与许可.md)：Godot、Node、better-auth 与素材许可；机器可读清单见 [SBOM](docs/sbom.cdx.json)

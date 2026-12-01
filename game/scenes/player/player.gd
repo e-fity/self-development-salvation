@@ -155,8 +155,7 @@ var _ring: Line2D
 var _ult_bar: Polygon2D
 var _ghosts: Array[Polygon2D] = []
 var _respawn_seq := 0
-var _pose_time := 0.0
-var _land_pose_left := 0.0
+var _pose_fx := PlayerPose.new()
 
 @onready var visual: Node2D = $Visual
 @onready var pose: Node2D = $Visual/Pose
@@ -426,54 +425,14 @@ func _physics_process(delta: float) -> void:
 	# 落地音（用上一帧的地面状态判断，避免站在地上时反复触发）
 	if is_on_floor() and not _was_on_floor:
 		Audio.play_varied("land", -10.0, 0.05)
-		_land_pose_left = 0.12
+		_pose_fx.land_left = 0.12
 	_was_on_floor = is_on_floor()
 	_update_pose(delta)
 
 
 ## 姿态只作用于立绘或占位图，碰撞体、刀光和相机仍以角色节点为基准。
 func _update_pose(delta: float) -> void:
-	_pose_time += delta
-	_land_pose_left = maxf(0.0, _land_pose_left - delta)
-
-	var offset := Vector2.ZERO
-	var stretch := Vector2.ONE
-	var tilt := 0.0
-
-	match state:
-		State.ATTACK:
-			var force := 1.3 if not _air_mode and _atk_index == attacks.size() - 1 else 1.0
-			if _state_time < _active_from:
-				var windup := _state_time / maxf(_active_from, 0.001)
-				offset = Vector2(-8.0, 0.0) * windup * force
-				tilt = -0.15 * windup * force
-			else:
-				var recovery := maxf(0.0, _state_time - _active_to)
-				var follow := 1.0 - clampf(recovery / maxf(_atk_total - _active_to, 0.001), 0, 1)
-				offset = Vector2(15.0, 0.0) * follow * force
-				tilt = 0.21 * follow * force
-		State.DODGE, State.DASH:
-			stretch = Vector2(1.12, 0.78)
-			tilt = 0.22 * float(_action_dir * _facing)
-		State.IDLE:
-			if not is_on_floor():
-				var rising := velocity.y < 0.0
-				stretch = Vector2(0.94, 1.05) if rising else Vector2(1.03, 0.96)
-				tilt = -0.06 if rising else 0.10
-			elif _land_pose_left > 0.0:
-				stretch = Vector2.ONE.lerp(Vector2(1.12, 0.88), _land_pose_left / 0.12)
-			elif absf(velocity.x) > 10.0:
-				var step := sin(_pose_time * 23.0)
-				offset.y = -absf(step) * 7.0
-				stretch.y += step * 0.025
-				tilt = (0.11 + step * 0.03) * signf(velocity.x * _facing)
-			else:
-				stretch.y += sin(_pose_time * 2.8) * 0.014
-
-	var weight := 1.0 - exp(-28.0 * delta)
-	pose.position = pose.position.lerp(offset, weight)
-	pose.rotation = lerpf(pose.rotation, tilt, weight)
-	pose.scale = pose.scale.lerp(stretch, weight)
+	_pose_fx.update(pose, self, delta)
 
 
 ## 受击闪烁的底色：红闪期间保留红色，其余时候恢复白

@@ -270,6 +270,16 @@ def failure_detail(
     return "\n".join(parts)
 
 
+def readme_assertion_baseline() -> int | None:
+    """README 的冒烟基线；缺失时返回 None，由调用方报失败。"""
+    try:
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    match = re.search(r"当前基线为\s*\*\*(\d+)\s*项断言通过", text)
+    return int(match.group(1)) if match else None
+
+
 def check_godot(c: Checker, binary: Path) -> None:
     print(f"Godot 冒烟（{binary}）")
     env = os.environ.copy()
@@ -333,7 +343,22 @@ def check_godot(c: Checker, binary: Path) -> None:
         summary = re.search(r"结果：(\d+) 通过 / 0 失败", out)
         errors = godot_errors(out)
         if code == 0 and summary and not errors:
-            c.ok(f"冒烟测试通过（{summary[1]} 条断言）")
+            count = int(summary[1])
+            baseline = readme_assertion_baseline()
+            if baseline is None:
+                c.fail(
+                    "断言基线",
+                    "README.md 缺少『当前基线为 **N 项断言通过』，"
+                    "无法核对冒烟数字",
+                )
+            elif baseline != count:
+                c.fail(
+                    "断言基线",
+                    f"README 写 {baseline} 条，冒烟实际 {count} 条；"
+                    "改断言时请同步 README",
+                )
+            else:
+                c.ok(f"冒烟测试通过（{count} 条断言，README 基线一致）")
         else:
             fail_step("冒烟测试", smoke_args, code, out, errors)
 

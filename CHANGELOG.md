@@ -23,6 +23,8 @@
 - 账号服务：支持 `SALVATION_ACCOUNTS_*` 环境变量、`/healthz`、反向代理信任、生产环境 HTTPS/来源/邮件校验、Resend/Webhook 邮件投递和 SIGTERM 优雅退出。
 - 工程：新增 CycloneDX SBOM（`docs/sbom.cdx.json`）和[第三方依赖与许可](docs/第三方依赖与许可.md)清单。
 - 数值表：默认表同时作为 schema，未知字段（拼写错误）和类型错误会记入 `Data.validation_errors` 并让冒烟测试失败，不再只留运行时告警。
+- 文档：补 `docs/试玩记录.md`；`check.py --godot` 会核对 README 的冒烟基数，数字不一致直接失败。
+- 玩家：姿态插值抽到 `player_pose.gd` 的 `PlayerPose`，`player.gd` 只保留状态机与战斗；行为不变（297 条冒烟）。
 
 ### 修复
 
