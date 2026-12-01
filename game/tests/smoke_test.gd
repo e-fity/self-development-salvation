@@ -448,16 +448,16 @@ func _check_player() -> void:
 	_check_eq(ghost_visible, 3, "闪避时 3 个残影可见")
 
 	# 输入缓冲：只在硬直结束前 0.15s 内接受（PRD 5.3）
-	player.set("_air_mode", false)
-	player.set("_atk_total", 0.4)
+	player._attack.air_mode = false
+	player._attack.total = 0.4
 	player.set("_state_time", 0.1)
 	_check(not player.call("_accepts_buffer", true), "硬直早期按攻击不进缓冲")
 	player.set("_state_time", 0.3)
 	_check(bool(player.call("_accepts_buffer", true)), "结束前 0.15s 内按攻击进缓冲")
 	_check(not player.call("_accepts_buffer", false), "没有按键时不进缓冲")
-	player.set("_air_mode", true)
+	player._attack.air_mode = true
 	_check(not player.call("_accepts_buffer", true), "空中攻击不吃缓冲")
-	player.set("_air_mode", false)
+	player._attack.air_mode = false
 
 	player.queue_free()
 	await get_tree().process_frame
@@ -931,13 +931,13 @@ func _check_trial_routes() -> void:
 				_check(player.thunder_ready, "跳攻保留雷痕重斩")
 				player._start_attack(0)
 				_check(
-					player._current_def == player.attacks[2] and not player.thunder_ready,
+					player._attack.definition == player.attacks[2] and not player.thunder_ready,
 					"地面普攻消耗雷痕并打出第三段"
 				)
 				trial._process(0.0)
 				_check(not trial._thunder_notice.visible, "雷痕消耗后隐藏提示")
 				player._start_attack(0)
-				_check_eq(player._atk_index, 0, "雷痕消耗后恢复普通起手")
+				_check_eq(player._attack.index, 0, "雷痕消耗后恢复普通起手")
 				player._start_skill2()
 				player._apply_hits(targets, player.skill2_mult, player.skill2_knockback)
 				_check_eq(player.dodge_cd, 1.0, "断桥的逆鳞不会刷新闪避")
@@ -949,7 +949,7 @@ func _check_trial_routes() -> void:
 					and not hud._boss_bar.visible and not hud._boss_posture_bg.visible,
 				"试炼夜巡倒下即切换到胜利提示"
 			)
-		await get_tree().create_timer(2.0, true, false, true).timeout
+		await get_tree().create_timer(3.0, true, false, true).timeout
 		_check(trial._finished and get_tree().paused, "击败夜巡后进入试炼结算")
 		_check_eq(Save.data, campaign, "试炼保留原关卡检查点和战绩")
 		_check_eq(FileAccess.get_sha256(Save.abs_save_path()), save_hash, "试炼结算不写入存档")

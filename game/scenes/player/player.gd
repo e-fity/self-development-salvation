@@ -2,8 +2,6 @@ extends CharacterBody2D
 ## 「蓝橙」：移动 / 跳跃 / 三连击 / 闪避 / 橙闪 / 逆鳞 / 零点（灰盒）
 ## 参数：PRD 4.3（帧数据）· 4.5（能量/无敌/霸体）· 5.2（技能）
 
-const BUFFER_WINDOW := 0.15   # 攻击输入缓冲窗口（秒）：硬直结束前 0.15s 内按才有效
-
 # ---------------- 数值（来自 data/player.json，Data 负责合并默认值） ----------------
 var fps := 15.0
 
@@ -117,20 +115,11 @@ var _state_time := 0.0
 var _action_dir := 1
 var _move_remaining := 0.0
 
-# 攻击运行时
-var _atk_index := 0
-var _atk_total := 0.0
-var _active_from := 0.0
-var _active_to := 0.0
+# 命中追踪与落地硬直（攻击时序在 PlayerAttackState）
 var _hit_done := false
-var _buffered := false
-var _combo_next := 0
-var _grace := 0.0
 var _hit_ids: Array[int] = []
-var _current_def: Dictionary = {}
-var _air_mode := false
-var _air_attacks := 0
 var _land_lock := 0.0
+var _attack := PlayerAttackState.new()
 
 var _jumps_left := max_jumps
 var _facing := 1
@@ -163,6 +152,7 @@ var _pose_fx := PlayerPose.new()
 
 
 func _ready() -> void:
+	_attack.player = self
 	_load_data()
 	slash.visible = false
 	_apply_art()
@@ -407,7 +397,7 @@ func _physics_process(delta: float) -> void:
 
 	match state:
 		State.ATTACK:
-			_process_attack(delta)
+			_attack.process(delta)
 		State.DODGE:
 			_process_dodge(delta)
 		State.DASH:
@@ -561,8 +551,8 @@ func _process_move(delta: float) -> void:
 
 	if is_on_floor():
 		_jumps_left = max_jumps
-		if _air_attacks > 0:
-			_air_attacks = 0
+		if _attack.air_attacks > 0:
+			_attack.air_attacks = 0
 			_land_lock = land_lock_time
 
 	if Input.is_action_just_pressed("jump"):
@@ -582,10 +572,10 @@ func _process_move(delta: float) -> void:
 		_facing = signi(int(dir))
 		visual.scale.x = _facing
 
-	if _grace > 0.0:
-		_grace -= delta
-		if _grace <= 0.0:
-			_combo_next = 0
+	if _attack.grace > 0.0:
+		_attack.grace -= delta
+		if _attack.grace <= 0.0:
+			_attack.combo_next = 0
 
 	# 优先级：闪避 > 橙闪 > 逆鳞 > 零点 > 普攻（地面三连，空中跳攻最多 2 段）
 	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0 and is_on_floor():
@@ -598,8 +588,8 @@ func _process_move(delta: float) -> void:
 		_start_ultimate()
 	elif _attack_pressed():
 		if is_on_floor():
-			_start_attack(_combo_next)
-		elif _air_attacks < max_air_attacks:
+			_start_attack(_attack.combo_next)
+		elif _attack.air_attacks < max_air_attacks:
 			_start_air_attack()
 
 	move_and_slide()
@@ -625,106 +615,18 @@ func _recover_vx(axis: float) -> float:
 
 
 # ---------------- 普攻三连 / 跳攻 ----------------
+## 兼容入口：实际时序在 PlayerAttackState
 func _start_attack(idx: int) -> void:
-	_atk_index = attacks.size() - 1 if thunder_ready else clampi(idx, 0, attacks.size() - 1)
-	thunder_ready = false
-	_air_mode = false
-	_current_def = attacks[_atk_index]
-	_begin_attack()
+	_attack.start(idx)
 
 
 func _start_air_attack() -> void:
-	_air_mode = true
-	_air_attacks += 1
-	_current_def = air_attack
-	_begin_attack()
-
-
-func _begin_attack() -> void:
-	var a: Dictionary = _current_def
-	var startup: float = float(a["startup"]) / fps
-	var active: float = float(a["active"]) / fps
-	var recover: float = float(a["recover"]) / fps
-
-	_state_time = 0.0
-	_atk_total = startup + active + recover
-	_active_from = startup
-	_active_to = startup + active
-	_hit_done = false
-	_buffered = false
-	_hit_ids.clear()
-	state = State.ATTACK
-	if not _air_mode:
-		velocity.x = 0.0
-	slash.visible = false
-	var heavy: bool = float(a.get("mult", 1.0)) >= 1.2
-	Audio.play_varied("swing_heavy" if heavy else "swing_light", -7.0)
-
-
-func _process_attack(delta: float) -> void:
-	_state_time += delta
-
-	if not is_on_floor():
-		velocity.y += gravity * delta
-
-	var in_active := _state_time >= _active_from and _state_time < _active_to
-	if in_active and not _hit_done:
-		_hit_done = true
-		var a: Dictionary = _current_def
-		_do_hit(float(a["mult"]), float(a["knockback"]), hitbox_offset)
-
-	slash.visible = in_active
-
-	# 收招阶段可以取消进闪避（PRD 5.3「第 6 帧起可接闪避」）
-	if _state_time >= _active_to and Input.is_action_just_pressed("dodge") \
-			and dodge_cd <= 0.0 and is_on_floor():
-		_start_dodge(_input_dir())
-		return
-
-	# 收招阶段保留移动与跳跃：出招后不用「松手再按」，按住方向直接走（R15 手感）
-	if _state_time >= _active_to:
-		var axis := Input.get_axis("move_left", "move_right")
-		velocity.x = _recover_vx(axis) + _knock
-		_knock = move_toward(_knock, 0.0, 900.0 * delta)
-		if not is_zero_approx(axis):
-			_facing = signi(int(axis))
-			visual.scale.x = _facing
-		if is_on_floor() and Input.is_action_just_pressed("jump"):
-			velocity.y = jump_velocity
-			_jumps_left = max_jumps - 1
-			Audio.play_varied("jump", -9.0, 0.04)
-			_end_action()
-			move_and_slide()
-			return
-
-	# 只有地面三连才吃输入缓冲；空中要一按一段
-	if _buffer_attack_if_late():
-		_buffered = true
-
-	if _state_time >= _atk_total:
-		slash.visible = false
-		if not _air_mode and _buffered:
-			_start_attack((_atk_index + 1) % attacks.size())
-			return
-		_end_action()
-		if not _air_mode:
-			_combo_next = (_atk_index + 1) % attacks.size()
-			_grace = combo_grace
-
-	move_and_slide()
-
-
-## 输入缓冲：只在硬直结束前 BUFFER_WINDOW 内接受攻击输入（PRD 5.3「0.15s」）
-## 提前乱按不算缓冲，避免「按早了反而自动接段」；空中攻击不参与缓冲
-func _buffer_attack_if_late() -> bool:
-	return _accepts_buffer(_attack_pressed())
+	_attack.start_air()
 
 
 ## 纯判断版本（不读 Input），便于冒烟测试直接驱动
 func _accepts_buffer(pressed: bool) -> bool:
-	if _air_mode or not pressed:
-		return false
-	return _state_time >= _atk_total - BUFFER_WINDOW
+	return _attack.accepts_buffer(pressed)
 
 
 # ---------------- 闪避 ----------------
