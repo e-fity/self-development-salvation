@@ -50,6 +50,7 @@ func _ready() -> void:
 	await _check_trial_routes()
 	await _check_title_continue()
 	await _check_splash()
+	await _check_settings_panel()
 	await _check_boss()
 	await _check_boss_posture()
 	_check_audio()
@@ -996,6 +997,16 @@ func _check_title_continue() -> void:
 	)
 	_check(not title._logout_btn.is_visible_in_tree(), "访客不显示退出登录")
 
+	title.call("_on_settings")
+	await get_tree().process_frame
+	var settings_panel = title.get_node_or_null("SettingsPanel")
+	_check(settings_panel != null and settings_panel.get_node_or_null("Panel") != null,
+			"标题页从 .tscn 打开设置面板")
+	if settings_panel != null:
+		settings_panel.call("_close")
+	await get_tree().process_frame
+	_check(not title._settings_open, "关闭设置面板后恢复标题页")
+
 	var btn: Button = title.get("_continue_btn")
 	_check(not title._trial_btn.disabled, "标题页提供独立雨巷试炼入口")
 	title.call("_report_state")
@@ -1025,6 +1036,41 @@ func _check_splash() -> void:
 	_check(hint != null and hint.text.contains("按任意键"), "启动页有进入提示")
 
 	scene.queue_free()
+	await get_tree().process_frame
+
+
+# ---------------- Settings ----------------
+func _check_settings_panel() -> void:
+	print("[Settings] 设置面板")
+	Save.set_setting("bgm", 1.0)
+	Save.set_setting("numbers", true)
+	var panel: CanvasLayer = load("res://scenes/ui/settings_panel.tscn").instantiate()
+	add_child(panel)
+	await get_tree().process_frame
+
+	var bgm: HSlider = panel.get_node_or_null("Panel/Margin/Box/BgmRow/Slider")
+	var numbers: CheckButton = panel.get_node_or_null("Panel/Margin/Box/NumbersCheck")
+	var panel_box: PanelContainer = panel.get_node_or_null("Panel")
+	_check(bgm != null and numbers != null, "设置面板节点来自 .tscn")
+	_check(panel_box != null and panel_box.size.x >= 600.0 and panel_box.size.y > 0.0,
+			"面板布局已计算")
+	_check_eq(bgm.value if bgm != null else -1.0, 100.0, "滑条读取存档音量")
+
+	var closed := [false]
+	panel.closed.connect(func() -> void: closed[0] = true)
+	if bgm != null:
+		bgm.value = 50.0
+	if numbers != null:
+		numbers.button_pressed = false
+	_check_eq(float(Save.get_setting("bgm", 0.0)), 0.5, "拖动滑条立即写入设置")
+	_check_eq(bool(Save.get_setting("numbers", true)), false, "开关立即写入设置")
+
+	panel.call("_close")
+	_check(closed[0], "关闭设置面板发出 closed 信号")
+
+	Save.set_setting("bgm", 1.0)
+	Save.set_setting("numbers", true)
+	Settings.apply()
 	await get_tree().process_frame
 
 

@@ -27,6 +27,10 @@
 - 玩家：姿态插值抽到 `player_pose.gd` 的 `PlayerPose`，`player.gd` 只保留状态机与战斗；行为不变（297 条冒烟）。
 - 玩家：普攻三连/跳攻时序抽到 `player_attack.gd`，闪避/橙闪抽到 `player_evade.gd`，逆鳞/零点抽到 `player_skill.gd`，`player.gd` 降到 757 行；297 条冒烟不变。
 
+### 变更
+
+- UI：设置面板从运行时 `_build()` 迁到 `settings_panel.tscn`，节点层级和尺寸可在编辑器里调整；脚本只负责绑定存档值、实时应用和关闭写盘。冒烟新增 8 条设置面板断言（基线 305）。
+
 ### 修复
 
 - 门禁：`check.py --godot` 失败时列出失败断言、引擎错误行、复现命令和完整日志路径，不再只回显日志末尾 6 行；日志固定写到 `_backup/check-godot.log`。

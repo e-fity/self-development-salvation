@@ -4,7 +4,7 @@ extends Control
 
 const LEVEL_SCENE := "res://scenes/levels/level.tscn"
 const TRIAL_SCENE := "res://scenes/levels/rain_trial.tscn"
-const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.gd")
+const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.tscn")
 ## 版本号只在 project.godot 维护一份，界面直接读
 const FALLBACK_VERSION := "0.2.0"
 
@@ -475,7 +475,7 @@ func _on_settings() -> void:
 	_start_btn.disabled = true
 	_continue_btn.disabled = true
 	_trial_btn.disabled = true
-	var panel := SETTINGS_PANEL.new()
+	var panel := SETTINGS_PANEL.instantiate()
 	panel.closed.connect(_on_settings_closed)
 	add_child(panel)
 
