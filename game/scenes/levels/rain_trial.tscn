@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/trial_arena.tscn" id="2_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="4_hud"]
-[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="5_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
 [ext_resource type="Script" path="res://scenes/ui/debug_panel.gd" id="6_debug"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge"]
@@ -104,8 +104,7 @@ theme_override_colors/font_color = Color(1, 0.82, 0.59, 1)
 theme_override_font_sizes/font_size = 21
 text = "雷痕重斩就绪 · J 地面普攻"
 
-[node name="PauseMenu" type="CanvasLayer" parent="."]
-script = ExtResource("5_pause")
+[node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")

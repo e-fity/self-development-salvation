@@ -51,6 +51,7 @@ func _ready() -> void:
 	await _check_title_continue()
 	await _check_splash()
 	await _check_settings_panel()
+	await _check_pause_menu()
 	await _check_boss()
 	await _check_boss_posture()
 	_check_audio()
@@ -1071,6 +1072,33 @@ func _check_settings_panel() -> void:
 	Save.set_setting("bgm", 1.0)
 	Save.set_setting("numbers", true)
 	Settings.apply()
+	await get_tree().process_frame
+
+
+# ---------------- Pause ----------------
+func _check_pause_menu() -> void:
+	print("[Pause] 暂停菜单")
+	var pause: CanvasLayer = load("res://scenes/ui/pause_menu.tscn").instantiate()
+	add_child(pause)
+	await get_tree().process_frame
+
+	_check(pause.get_node_or_null("Panel/Box/Continue") != null, "暂停菜单节点来自 .tscn")
+	_check(not pause.visible, "暂停菜单默认隐藏")
+	pause.call("_toggle")
+	_check(pause.visible and get_tree().paused, "打开暂停菜单并暂停树")
+	pause.call("_close")
+	_check(not pause.visible and not get_tree().paused, "继续游戏关闭暂停")
+
+	pause.call("_on_settings")
+	await get_tree().process_frame
+	var panel = pause.get_node_or_null("SettingsPanel")
+	_check(panel != null, "暂停菜单从 .tscn 打开设置面板")
+	if panel != null:
+		panel.call("_close")
+	await get_tree().process_frame
+	_check(not pause._settings_open, "关闭设置后回到暂停菜单")
+
+	pause.queue_free()
 	await get_tree().process_frame
 
 
