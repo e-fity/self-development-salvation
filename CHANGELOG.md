@@ -25,7 +25,7 @@
 - 数值表：默认表同时作为 schema，未知字段（拼写错误）和类型错误会记入 `Data.validation_errors` 并让冒烟测试失败，不再只留运行时告警。
 - 文档：补 `docs/试玩记录.md`；`check.py --godot` 会核对 README 的冒烟基数，数字不一致直接失败。
 - 玩家：姿态插值抽到 `player_pose.gd` 的 `PlayerPose`，`player.gd` 只保留状态机与战斗；行为不变（297 条冒烟）。
-- 玩家：普攻三连/跳攻时序抽到 `player_attack.gd` 的 `PlayerAttackState`，闪避/橙闪抽到 `player_evade.gd` 的 `PlayerEvadeState`，`player.gd` 降到 818 行；297 条冒烟不变。
+- 玩家：普攻三连/跳攻时序抽到 `player_attack.gd`，闪避/橙闪抽到 `player_evade.gd`，逆鳞/零点抽到 `player_skill.gd`，`player.gd` 降到 757 行；297 条冒烟不变。
 
 ### 修复
 

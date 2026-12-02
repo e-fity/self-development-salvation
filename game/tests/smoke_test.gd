@@ -411,7 +411,7 @@ func _check_player() -> void:
 	player.set("_state_time", float(player.ult_startup) / float(player.fps))
 	player.call("_process_ultimate", 0.0)
 	_check_eq(float(player.energy), 0.0, "零点判定帧清空能量")
-	_check(is_equal_approx(float(player.get("_ult_mult")), 4.4), "零点吃 20 连击加成到 4.4 倍")
+	_check(is_equal_approx(float(player.ultimate_mult()), 4.4), "零点吃 20 连击加成到 4.4 倍")
 
 	# 收尾：回到待机，避免影响后面的闪避/红闪断言
 	player.set("state", player.State.IDLE)

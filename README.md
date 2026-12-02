@@ -27,7 +27,7 @@
 │  ├─ autoload/            # Data / Fx / Save / Settings / Audio / Debug / Accounts 全局单例
 │  ├─ data/                # player.json / enemies.json / boss.json（战斗配置）
 │  ├─ scenes/
-│  │  ├─ player/           # player.tscn + player.gd + player_attack.gd + player_evade.gd + player_pose.gd + camera_shake.gd
+│  │  ├─ player/           # player.tscn + player.gd + player_attack.gd + player_evade.gd + player_skill.gd + player_pose.gd + camera_shake.gd
 │  │  ├─ enemies/          # enemy_dummy.* / enemy_ranged.* / enemy_projectile.* / boss.*
 │  │  ├─ combat/           # rect_query.gd（木桩、远程怪与 Boss 共用的矩形/圆形判定）
 │  │  ├─ levels/           # 原关卡与雨巷试炼场景

@@ -119,6 +119,7 @@ var _hit_ids: Array[int] = []
 var _land_lock := 0.0
 var _attack := PlayerAttackState.new()
 var _evade := PlayerEvadeState.new()
+var _skills := PlayerSkillState.new()
 
 var _jumps_left := max_jumps
 var _facing := 1
@@ -127,7 +128,6 @@ var _was_on_floor := true        # 受击击退的横向速度，逐帧衰减
 
 ## 霸体剩余时间：逆鳞期间受击不打断、不被击退，伤害 ×0.8（PRD 4.5）
 var _super_armor := 0.0
-var _ult_mult := 0.0
 var _rect := RectQuery.new()
 
 const ART_IDLE := "res://art/player/idle.png"
@@ -153,6 +153,7 @@ var _pose_fx := PlayerPose.new()
 func _ready() -> void:
 	_attack.player = self
 	_evade.player = self
+	_skills.player = self
 	_load_data()
 	slash.visible = false
 	_apply_art()
@@ -403,9 +404,9 @@ func _physics_process(delta: float) -> void:
 		State.DASH:
 			_evade.process_dash(delta)
 		State.SKILL2:
-			_process_skill2(delta)
+			_skills.process_skill2(delta)
 		State.ULTIMATE:
-			_process_ultimate(delta)
+			_skills.process_ultimate(delta)
 		State.DEAD:
 			if Input.is_action_just_pressed("retry"):
 				_retry_now()
@@ -652,89 +653,27 @@ func _process_dash(delta: float) -> void:
 	_evade.process_dash(delta)
 
 
-# ---------------- 逆鳞（L） ----------------
+# ---------------- 逆鳞 / 零点 ----------------
+## 兼容入口：实际时序在 PlayerSkillState
 func _start_skill2() -> void:
-	state = State.SKILL2
-	_state_time = 0.0
-	_hit_done = false
-	_hit_ids.clear()
-	velocity.x = 0.0
-	slash.visible = false
-	_super_armor = skill2_armor      # 2 秒霸体：起手即生效
-	Audio.play_varied("swing_heavy", -5.0, 0.9)
+	_skills.start_skill2()
 
 
 func _process_skill2(delta: float) -> void:
-	_state_time += delta
-	if not is_on_floor():
-		velocity.y += gravity * delta
-
-	var active_from := float(skill2_startup) / fps
-	var active_to := float(skill2_startup + skill2_active) / fps
-	var in_active := _state_time >= active_from and _state_time < active_to
-
-	if in_active and not _hit_done:
-		_hit_done = true
-		# 判定帧才消耗冷却：起手被打断不产生伤害，也不该进 CD（PRD 4.3 硬规则 3）
-		skill2_cd = skill2_cooldown
-		_play_ring()
-		_hit_circle(skill2_mult, skill2_knockback, global_position, skill2_radius, 12,
-				skill2_hitstop)
-
-	slash.visible = in_active
-
-	# 余烬命中时，判定结束即可兑现预按的闪避。常规逆鳞仍从第 8 帧起可取消。
-	var followup := _trial_skill_hit and _trial_followup_buffered and _state_time >= active_to
-	var normal_cancel := _state_time >= float(8) / fps and Input.is_action_just_pressed("dodge")
-	if (followup or normal_cancel) and dodge_cd <= 0.0 and is_on_floor():
-		_end_action()
-		_start_dodge(_input_dir())
-		return
-
-	if _state_time >= float(skill2_frames) / fps:
-		_end_action()
-
-	move_and_slide()
+	_skills.process_skill2(delta)
 
 
-# ---------------- 零点（I） ----------------
 func _start_ultimate() -> void:
-	state = State.ULTIMATE
-	_state_time = 0.0
-	_hit_done = false
-	_hit_ids.clear()
-	_ult_mult = ult_mult
-	velocity.x = 0.0
-	slash.visible = false
-	Audio.play_varied("swing_heavy", -2.0, 0.7)
+	_skills.start_ultimate()
 
 
 func _process_ultimate(delta: float) -> void:
-	_state_time += delta
-	if not is_on_floor():
-		velocity.y += gravity * delta
+	_skills.process_ultimate(delta)
 
-	var active_from := float(ult_startup) / fps
-	var active_to := float(ult_startup + ult_active) / fps
-	var in_active := _state_time >= active_from and _state_time < active_to
-	invulnerable = in_active           # 7–12 帧无敌（PRD 4.3 / 4.5）
-	_apply_visual_alpha()
 
-	if in_active and not _hit_done:
-		_hit_done = true
-		var bonus := minf(float(combo) * ult_combo_bonus, ult_combo_cap)
-		_ult_mult = ult_mult * (1.0 + bonus)
-		_play_ult_bar()
-		_hit_rect(_ult_mult, ult_knockback, global_position, Vector2(ult_width, ult_height),
-				64, ult_hitstop)
-		energy = 0.0                   # 判定帧清空能量；放在命中之后，避免把这一刀的 +6 又收回来
-
-	slash.visible = in_active
-
-	if _state_time >= float(ult_frames) / fps:
-		_end_action()
-
-	move_and_slide()
+## 零点实际倍率（含连击加成），测试与调试用
+func ultimate_mult() -> float:
+	return _skills.ult_mult_applied
 
 
 # ---------------- 公共 ----------------
