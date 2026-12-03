@@ -52,6 +52,7 @@ func _ready() -> void:
 	await _check_splash()
 	await _check_settings_panel()
 	await _check_pause_menu()
+	await _check_hud()
 	await _check_boss()
 	await _check_boss_posture()
 	_check_audio()
@@ -617,7 +618,7 @@ func _check_boss_posture() -> void:
 	player.position.x = 40.0
 	add_child(player)
 	player.set_physics_process(false)
-	var hud: Node = load("res://scenes/ui/hud.gd").new()
+	var hud: Node = load("res://scenes/ui/hud.tscn").instantiate()
 	hud.boss = boss
 	add_child(hud)
 	await get_tree().physics_frame
@@ -1099,6 +1100,28 @@ func _check_pause_menu() -> void:
 	_check(not pause._settings_open, "关闭设置后回到暂停菜单")
 
 	pause.queue_free()
+	await get_tree().process_frame
+
+
+# ---------------- HUD ----------------
+func _check_hud() -> void:
+	print("[HUD] 血条、能量与 Boss 条")
+	var hud: CanvasLayer = load("res://scenes/ui/hud.tscn").instantiate()
+	add_child(hud)
+	await get_tree().process_frame
+
+	_check(
+		hud.get_node_or_null("Fill") != null
+			and hud.get_node_or_null("BossPostureBG/BossPostureFill") != null,
+		"HUD 节点来自 .tscn"
+	)
+	_check_eq(hud.layer, 10, "HUD 固定在第 10 层")
+	_check_eq(hud._fill.size.x, 314.0, "血条满宽")
+	_check(not hud._boss_bar.visible and not hud._boss_posture_bg.visible, "未开战时隐藏 Boss 条")
+	_check(not hud._combo_label.visible, "连击标签默认隐藏")
+	_check(hud._controls.visible and hud._controls.text.contains("Esc 暂停"), "操作提示默认可见且含暂停键")
+
+	hud.queue_free()
 	await get_tree().process_frame
 
 

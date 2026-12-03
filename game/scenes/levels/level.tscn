@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scenes/levels/level.gd" id="2_level"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_dummy.tscn" id="3_dummy"]
 [ext_resource type="Script" path="res://scenes/ui/debug_panel.gd" id="4_debug"]
-[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss.tscn" id="6_boss"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7_pause"]
 [ext_resource type="Script" path="res://scenes/ui/tutorial.gd" id="8_tutorial"]
@@ -69,8 +69,7 @@ position = Vector2(2200, 0)
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("4_debug")
 
-[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("boss")]
-script = ExtResource("5_hud")
+[node name="HUD" parent="." instance=ExtResource("5_hud") node_paths=PackedStringArray("boss")]
 boss = NodePath("../Boss")
 
 [node name="PauseMenu" parent="." instance=ExtResource("7_pause")]
