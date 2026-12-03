@@ -39,6 +39,7 @@ func _ready() -> void:
 	_check_save()
 	_check_save_isolation()
 	_check_identity_signal()
+	_check_input_bindings()
 	_check_save_migrations()
 	_check_log_notice()
 	_check_progress()
@@ -282,6 +283,39 @@ func _check_identity_signal() -> void:
 
 	Save.data = backup
 	Save.save_data()
+
+
+# ---------------- Input：手柄默认值与重绑定 ----------------
+func _check_input_bindings() -> void:
+	print("[Input] 手柄与重绑定")
+	var all_pad := true
+	for action in InputBindings.ACTIONS:
+		if not InputBindings.has_pad(action):
+			all_pad = false
+	_check(all_pad, "10 个动作都有手柄默认绑定")
+	var ui_pad := false
+	for event in InputMap.action_get_events("ui_accept"):
+		if event is InputEventJoypadButton and event.button_index == 0:
+			ui_pad = true
+	_check(ui_pad, "手柄 A 可确认 UI")
+	var before := InputBindings.describe("jump")
+
+	InputBindings.set_key("jump", KEY_Q)
+	var has_q := false
+	for event in InputMap.action_get_events("jump"):
+		if event is InputEventKey and event.physical_keycode == KEY_Q:
+			has_q = true
+	_check(has_q, "键盘重绑定写入 InputMap")
+
+	InputBindings.set_pad("jump", 2)
+	var has_x := false
+	for event in InputMap.action_get_events("jump"):
+		if event is InputEventJoypadButton and event.button_index == 2:
+			has_x = true
+	_check(has_x, "手柄重绑定写入 InputMap")
+
+	InputBindings.reset()
+	_check_eq(InputBindings.describe("jump"), before, "恢复默认绑定")
 
 
 # ---------------- Save：版本迁移链 ----------------
@@ -828,7 +862,8 @@ func _check_level_resume() -> void:
 	_check(hud != null, "关卡里有 HUD")
 	if hud != null:
 		var controls: Label = hud.get("_controls")
-		_check(controls != null and controls.text.contains("Shift 闪避"), "HUD 常驻提示含闪避键")
+		_check(controls != null and controls.text.contains("Shift") and controls.text.contains("闪避"),
+				"HUD 常驻提示含闪避键")
 		_check(controls != null and controls.visible, "HUD 常驻提示默认可见")
 
 		var boss: Node2D = scene.get_node("Boss")
@@ -1096,6 +1131,16 @@ func _check_settings_panel() -> void:
 	_check(bgm != null and numbers != null, "设置面板节点来自 .tscn")
 	_check(panel_box != null and panel_box.size.x >= 600.0 and panel_box.size.y > 0.0,
 			"面板布局已计算")
+	var keys: Button = panel.get_node_or_null("Panel/Margin/Box/Keys")
+	_check(keys != null, "设置面板有按键入口")
+	panel.call("_open_keys")
+	await get_tree().process_frame
+	var key_panel: CanvasLayer = panel.get_node_or_null("KeybindingsPanel")
+	_check(key_panel != null and key_panel.get_node("Panel/Margin/Box/Rows").get_child_count() == 10,
+			"按键面板列出 10 个动作")
+	if key_panel != null:
+		key_panel.queue_free()
+	await get_tree().process_frame
 	_check_eq(bgm.value if bgm != null else -1.0, 100.0, "滑条读取存档音量")
 
 	var closed := [false]

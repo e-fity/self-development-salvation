@@ -14,6 +14,7 @@ const VALUE_SCALE := 0.01
 @onready var _shake_value: Label = $Panel/Margin/Box/ShakeRow/Value
 @onready var _numbers_check: CheckButton = $Panel/Margin/Box/NumbersCheck
 @onready var _tutorial_check: CheckButton = $Panel/Margin/Box/TutorialCheck
+@onready var _keys: Button = $Panel/Margin/Box/Keys
 @onready var _logs: Button = $Panel/Margin/Box/Logs
 @onready var _back: Button = $Panel/Margin/Box/Back
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_bind_slider(_shake_slider, _shake_value, "shake")
 	_bind_check(_numbers_check, "numbers")
 	_bind_check(_tutorial_check, "tutorial")
+	_keys.pressed.connect(_open_keys)
 	_logs.pressed.connect(_open_logs)
 	_back.pressed.connect(_close)
 	_back.grab_focus()
@@ -52,6 +54,11 @@ func _bind_check(check: CheckButton, key: String) -> void:
 	check.toggled.connect(func(on: bool) -> void:
 		Save.set_setting(key, on)
 		Settings.apply())
+
+
+func _open_keys() -> void:
+	var panel := preload("res://scenes/ui/keybindings_panel.tscn").instantiate()
+	add_child(panel)
 
 
 func _open_logs() -> void:

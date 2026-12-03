@@ -61,13 +61,13 @@ func _process(_delta: float) -> void:
 
 	var x: float = _player.global_position.x
 	if x > HINT_MOVE_X:
-		_hint("move", "A / D 移动 · 空格 跳跃（可二段跳）")
+		_hint("move", "A / D 或左摇杆移动 · 空格 / A 跳跃（可二段跳）")
 	if x > HINT_ATTACK_X:
-		_hint("attack", "鼠标左键 连击 · 空中还能再打两下")
+		_hint("attack", "鼠标左键 / X 连击 · 空中还能再打两下")
 	if x > HINT_DODGE_X:
-		_hint("dodge", "Shift 闪避 · 前 3 帧无敌")
+		_hint("dodge", "Shift / B 闪避 · 前 3 帧无敌")
 	if x > HINT_SKILL_X:
-		_hint("skills", "K 橙闪突进 · L 逆鳞范围击退 · I 能量满时放零点")
+		_hint("skills", "K / Y 橙闪突进 · L / RB 逆鳞范围击退 · I / RT 零点")
 	if int(_player.get("hits_taken")) > 0:
 		_hint("hurt", "被击中后有一小段无敌时间——先拉开，再反击")
 	# Boss 提示按距离触发，不能按「场景里有没有 Boss」——Boss 一开局就在场景里

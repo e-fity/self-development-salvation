@@ -144,4 +144,4 @@ offset_bottom = 1070.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.78, 0.82, 0.9, 0.75)
 theme_override_font_sizes/font_size = 18
-text = "A/D 移动 · 空格 跳跃 · 左键 攻击 · Shift 闪避 · K 橙闪 · L 逆鳞 · I 零点 · R 重试 · Esc 暂停 · H 隐藏帮助"
+text = "A/D 移动 · 空格 跳 · 左键/J 攻击 · Shift/U 闪避 · K/L/I 技能 · R 重试 · Esc 暂停 · 手柄 A/X/B/Y/RB/RT/Start"

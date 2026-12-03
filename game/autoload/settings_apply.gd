@@ -7,6 +7,7 @@ const BUS_SFX := "SFX"
 
 
 func _ready() -> void:
+	InputBindings.apply()
 	ensure_buses()
 	Accounts.identity_changed.connect(_on_identity_changed)
 	apply()

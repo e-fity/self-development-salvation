@@ -1,0 +1,265 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/keybindings_panel.gd" id="1_keys"]
+
+[node name="KeybindingsPanel" type="CanvasLayer"]
+layer = 90
+process_mode = 3
+script = ExtResource("1_keys")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -330.0
+offset_right = 380.0
+offset_bottom = 330.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="Box" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Panel/Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "按键设置"
+
+[node name="Hint" type="Label" parent="Panel/Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.7, 0.84, 1)
+theme_override_font_sizes/font_size = 16
+text = "点「修改」后按下键盘或手柄按键；Esc 取消。"
+autowrap_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="Row0" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row0"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "左移"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row0"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row0"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row1" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row1"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "右移"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row1"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row2" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row2"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "跳跃"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row2"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row3" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row3"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "攻击"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row3"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row3"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row4" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row4"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "逆鳞"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row4"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row4"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row5" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row5"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "零点"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row5"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row5"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row6" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row6"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "终极"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row6"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row6"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row7" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row7"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "闪避"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row7"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row7"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row8" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row8"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "暂停"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row8"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row8"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Row9" type="HBoxContainer" parent="Panel/Margin/Box/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Panel/Margin/Box/Rows/Row9"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "重试"
+
+[node name="Binding" type="Label" parent="Panel/Margin/Box/Rows/Row9"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.95, 1)
+
+[node name="Edit" type="Button" parent="Panel/Margin/Box/Rows/Row9"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "修改"
+
+[node name="Bottom" type="HBoxContainer" parent="Panel/Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Reset" type="Button" parent="Panel/Margin/Box/Bottom"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+text = "恢复默认"
+
+[node name="Spacer" type="Control" parent="Panel/Margin/Box/Bottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Back" type="Button" parent="Panel/Margin/Box/Bottom"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+text = "返回"

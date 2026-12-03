@@ -123,6 +123,11 @@ text = "显示伤害数字"
 layout_mode = 2
 text = "显示教学提示"
 
+[node name="Keys" type="Button" parent="Panel/Margin/Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "按键设置"
+
 [node name="Logs" type="Button" parent="Panel/Margin/Box"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 44)
