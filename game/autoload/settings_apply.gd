@@ -8,6 +8,11 @@ const BUS_SFX := "SFX"
 
 func _ready() -> void:
 	ensure_buses()
+	Accounts.identity_changed.connect(_on_identity_changed)
+	apply()
+
+
+func _on_identity_changed(_user_id: String) -> void:
 	apply()
 
 

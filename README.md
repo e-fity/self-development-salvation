@@ -24,7 +24,7 @@
 ├─ game/                   # Godot 工程（用 Godot 打开这个目录）
 │  ├─ project.godot
 │  ├─ export_presets.cfg   # Windows 发布包的资源范围
-│  ├─ autoload/            # Data / Fx / Save / Settings / Audio / Debug / Accounts 全局单例
+│  ├─ autoload/            # Log / Accounts / Data / Fx / Notice / Save / Settings / Audio / Debug 全局单例
 │  ├─ data/                # player.json / enemies.json / boss.json（战斗配置）
 │  ├─ scenes/
 │  │  ├─ player/           # player.tscn + player.gd + player_attack.gd + player_evade.gd + player_skill.gd + player_pose.gd + camera_shake.gd
@@ -142,7 +142,7 @@ Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)�
 echo $LASTEXITCODE    # 0 = 全过，1 = 有失败项
 ```
 
-当前基线为 **324 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
+当前基线为 **327 项断言通过，退出码 0**。冒烟测试和真窗口验收各自创建临时存档，首次写档时自动建存档子目录，测试退出时清理。
 
 一键门禁（静态检查，可追加 Godot 资源导入和回归）：
 

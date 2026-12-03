@@ -2,6 +2,8 @@ extends Node
 ## 账号身份只在本次游戏进程保留。邮箱验证码交由账号服务验证。
 ## 登录后由 Save 按账号 id 切换独立存档；退出登录会清空本地身份并回到访客存档。
 
+signal identity_changed(user_id: String)
+
 const DEFAULT_ORIGIN := "http://127.0.0.1:8787"
 const CONNECT_ERROR := "连接账号服务失败，请重试或选择访客进入。"
 const RESPONSE_ERROR := "账号服务响应异常，请重试。"
@@ -49,6 +51,7 @@ func choose_guest() -> void:
 	if not has_identity():
 		_guest = true
 		_clear_session_file()
+		identity_changed.emit("")
 
 
 func identity_text() -> String:
@@ -94,6 +97,7 @@ func verify_code(email: String, otp: String, remember := false) -> String:
 			_save_session()
 		else:
 			_clear_session_file()
+		identity_changed.emit(_user_id)
 	return ""
 
 
@@ -107,6 +111,7 @@ func logout() -> String:
 	_email = ""
 	_user_id = ""
 	_clear_session_file()
+	identity_changed.emit("")
 	return str(reply.get("error", ""))
 
 
@@ -124,6 +129,7 @@ func delete_account() -> String:
 	_email = ""
 	_user_id = ""
 	_clear_session_file()
+	identity_changed.emit("")
 	return ""
 
 
@@ -152,6 +158,7 @@ func restore_session() -> bool:
 	_email = str(user.get("email", saved.get("email", "")))
 	_user_id = str(user.get("id"))
 	_guest = false
+	identity_changed.emit(_user_id)
 	return true
 
 

@@ -56,8 +56,6 @@ func _restore_session() -> void:
 		return
 	_set_account_busy(false)
 	if restored:
-		Save.set_profile(Accounts.user_id())
-		Settings.apply()
 		_refresh_identity_menu()
 	else:
 		_account_status.text = ""
@@ -157,8 +155,6 @@ func _on_verify_code() -> void:
 	_set_account_busy(false)
 	if problem.is_empty():
 		_otp_field.clear()
-		Save.set_profile(Accounts.user_id())
-		Settings.apply()
 		_account_status.text = "已登录，账号存档已切换。"
 		_refresh_identity_menu()
 	else:
@@ -175,8 +171,6 @@ func _on_logout() -> void:
 		return
 	_account_busy = false
 	_logout_btn.disabled = false
-	Save.set_profile("")
-	Settings.apply()
 	_account_status.text = "已退出登录。"
 	_refresh_identity_menu()
 
@@ -228,8 +222,6 @@ func _on_delete_confirmed() -> void:
 	_account_busy = false
 	_set_menu_busy(false)
 	if problem.is_empty():
-		Save.set_profile("")
-		Settings.apply()
 		_account_status.text = "账号已删除，已回到访客身份。"
 		_refresh_identity_menu()
 	else:
@@ -250,8 +242,6 @@ func _on_open_mailbox() -> void:
 func _on_guest() -> void:
 	if not _account_busy:
 		Accounts.choose_guest()
-		Save.set_profile("")
-		Settings.apply()
 		_refresh_identity_menu()
 
 

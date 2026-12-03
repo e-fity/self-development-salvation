@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Log="*res://autoload/log.gd"
+Accounts="*res://autoload/accounts.gd"
 Data="*res://autoload/game_data.gd"
 Fx="*res://autoload/fx.gd"
 Notice="*res://autoload/notice.gd"
@@ -26,7 +27,6 @@ Save="*res://autoload/save_system.gd"
 Settings="*res://autoload/settings_apply.gd"
 Audio="*res://autoload/audio.gd"
 Debug="*res://autoload/debug_tools.gd"
-Accounts="*res://autoload/accounts.gd"
 
 [display]
 

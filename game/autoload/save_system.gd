@@ -37,7 +37,12 @@ func _ready() -> void:
 	if not override.is_empty():
 		_root_dir = _normalize_dir(override)
 	_apply_paths()
+	Accounts.identity_changed.connect(_on_identity_changed)
 	load_data()
+
+
+func _on_identity_changed(user_id: String) -> void:
+	set_profile(user_id)
 
 
 func _set_directory(directory: String) -> void:

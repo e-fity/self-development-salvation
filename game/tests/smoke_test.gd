@@ -38,6 +38,7 @@ func _ready() -> void:
 	_check_data()
 	_check_save()
 	_check_save_isolation()
+	_check_identity_signal()
 	_check_save_migrations()
 	_check_log_notice()
 	_check_progress()
@@ -260,6 +261,25 @@ func _check_save_isolation() -> void:
 	)
 
 	Save.set_profile("")
+	Save.data = backup
+	Save.save_data()
+
+
+# ---------------- Accounts：身份切换信号 ----------------
+func _check_identity_signal() -> void:
+	print("[Accounts] 身份切换信号")
+	var backup: Dictionary = Save.data.duplicate(true)
+
+	Save.set_profile("")
+	Accounts.identity_changed.emit("signal-probe")
+	_check_eq(Save.profile_id(), "signal-probe", "身份信号切换账号存档")
+	_check(
+		Save.abs_save_path().replace("\\", "/").contains("/accounts/signal-probe/"),
+		"身份信号切换到账号目录"
+	)
+	Accounts.identity_changed.emit("")
+	_check_eq(Save.profile_id(), "", "身份信号切回访客存档")
+
 	Save.data = backup
 	Save.save_data()
 
