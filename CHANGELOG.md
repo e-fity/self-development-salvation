@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+### 计划中
+
+- 生产账号服务部署、备份与签名证书。
+- 第二个关卡与更多敌人（M2）。
+- 手柄、按键重绑定与本地化。
+
+## [0.2.2] - 2026-12-03
+
 ### 新增
 
 - 标题页加入邮箱验证码登录／注册和访客入口。选择身份后可开始、继续或进入雨巷试炼。
@@ -14,7 +22,7 @@
 - CI：推送与 PR 增加 Godot 冒烟 job（资源导入 + 冒烟断言 + 关卡/标题场景），打 tag 时仍由发布流程覆盖；Godot 安装抽成 composite action 并缓存，重复运行省去一次约 120MB 下载。
 - CI：账号服务的 5 个 HTTP 回归用例接入推送与 PR（`npm ci` + `node --test`，独立 `server` job，使用锁文件缓存）。
 - 发布：Godot 版本收敛到 `tools/godot-version.txt`，编辑器与导出模板按 `tools/godot-sha256.txt` 校验；导出后由 `windows-latest` 启动一次 exe 冒烟，失败则不附到 Release。
-- 发布：exe 写入 `file_version` / `product_version`（0.2.0.0）；配置 `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secret 时用 osslsigncode 做 Authenticode 签名，未配置则跳过。
+- 发布：exe 写入 `file_version` / `product_version`（0.2.2.0）；配置 `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secret 时用 osslsigncode 做 Authenticode 签名，未配置则跳过。
 - 账号：登录后使用按账号 id 隔离的存档目录，访客存档保持不变；标题页新增「退出登录」，退出后回到访客存档并清空本地会话。
 - 账号：标题页新增「导出账号数据」和「删除账号」。导出把账号 ID、邮箱与当前存档写到 `account-export.json`；删除会清理该邮箱的测试验证码邮件并失效全部会话，成功后回到访客身份，本地存档目录保留。
 - 账号：可选「记住登录」。勾选后会话令牌写入按设备密钥加密的 `account-session.dat`，启动时向服务端校验；退出登录、删除账号或选择访客都会清除。
@@ -40,12 +48,6 @@
 - 门禁：`check.py --godot` 失败时列出失败断言、引擎错误行、复现命令和完整日志路径，不再只回显日志末尾 6 行；日志固定写到 `_backup/check-godot.log`。
 - 存档：写档改为 `tmp → save.old → 新主档 → save.bak`，新主档就位前不再删除备份；读档增加 `save.old` 回落，版本迁移改为按 `_migrate_N_to_N+1` 顺序执行。
 - 夜巡切阶段时取消旧招式，暂停时冻结出招与破防计时。
-
-### 计划中
-
-- R17：Windows 导出预设与 CI 产物（见 `docs/迭代计划.md`）。
-- R18：仓库展示优化（截图、徽章、CHANGELOG）。
-- R14 真人试玩结论与 R15 数值调参。
 
 ## [0.2.0] - 2026-11-23
 
@@ -88,6 +90,7 @@
 - 数据驱动数值（`game/data/*.json`）、存档、音频池、震屏与伤害数字。
 - 工程门禁 `tools/check.py`（静态 12 项 + 可选 Godot 冒烟）、文档体系与代码审查报告。
 
-[Unreleased]: https://github.com/e-fity/self-development-salvation/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/e-fity/self-development-salvation/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/e-fity/self-development-salvation/compare/v0.2.1...v0.2.2
 [0.2.0]: https://github.com/e-fity/self-development-salvation/releases/tag/v0.2.0
 [0.1.0]: https://github.com/e-fity/self-development-salvation/releases/tag/v0.1.0

@@ -88,7 +88,7 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.7.2-stable_win64_console.exe"
 
 ## 导出 Windows 版
 
-Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)，生成内嵌 PCK 的 x86_64 单文件。发布包排除测试、本地立绘、备份、存档和构建产物。exe 的文件版本需与 `project.godot` 的 `config/version` 保持一致，并写入 `file_version` / `product_version`（当前 `0.2.0.0`）。
+Windows Desktop 预设位于 [game/export_presets.cfg](game/export_presets.cfg)，生成内嵌 PCK 的 x86_64 单文件。发布包排除测试、本地立绘、备份、存档和构建产物。exe 的文件版本需与 `project.godot` 的 `config/version` 保持一致，并写入 `file_version` / `product_version`（当前 `0.2.2.0`）。
 
 三种方式，推荐第一种：
 

@@ -7,7 +7,7 @@ const LEVEL_SCENE := "res://scenes/levels/level.tscn"
 const TRIAL_SCENE := "res://scenes/levels/rain_trial.tscn"
 const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.tscn")
 ## 版本号只在 project.godot 维护一份，界面直接读
-const FALLBACK_VERSION := "0.2.0"
+const FALLBACK_VERSION := "0.2.2"
 
 @onready var _continue_btn: Button = $Box/GameMenu/Continue
 @onready var _start_btn: Button = $Box/GameMenu/Start
