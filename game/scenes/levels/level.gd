@@ -1,7 +1,7 @@
 extends Node2D
 ## 关卡：检查点（节点位置即逻辑位置）、金币、结算
 
-const RESULTS_SCRIPT := preload("res://scenes/ui/results.gd")
+const RESULTS_SCENE := preload("res://scenes/ui/results.tscn")
 
 ## 检查点 x 坐标，_ready 时从场景里的 Checkpoint* 节点读取并排序
 var checkpoints: Array[float] = []
@@ -156,7 +156,7 @@ func _show_results() -> void:
 		if n != null:
 			n.visible = false
 
-	var screen: Node = RESULTS_SCRIPT.new()
+	var screen: Node = RESULTS_SCENE.instantiate()
 	add_child(screen)
 	screen.setup(stats, record_result)
 	get_tree().paused = true

@@ -330,15 +330,26 @@ func _check_progress() -> void:
 
 # ---------------- Results ----------------
 func _check_results() -> void:
-	print("[Results] 评价档位")
-	var screen: Node = load("res://scenes/ui/results.gd").new()
-	screen.set("_stats", {"time": 100.0, "hits": 0, "max_combo": 40})
+	print("[Results] 评价档位与结算页")
+	var screen: CanvasLayer = load("res://scenes/ui/results.tscn").instantiate()
+	add_child(screen)
+	screen.setup({"time": 45.0, "hits": 0, "max_combo": 40}, false)
 	_check_eq(screen.call("_grade"), "S", "完美局评 S")
+	_check_eq(screen._title.text, "试炼完成", "未记账时标题为试炼完成")
+	_check_eq(screen._grade_label.text, "S", "结算页显示评级")
+	_check(
+		screen._row_time.text.contains("45.0 秒"),
+		"结算页显示用时（实际 %s）" % screen._row_time.text
+	)
+	_check(not screen._row_total_gold.visible, "试炼不显示累计金币")
+	_check_eq(screen._again.text, "再来一次", "结算页按钮来自 .tscn")
+
 	screen.set("_stats", {"time": 200.0, "hits": 0, "max_combo": 15})
 	_check_eq(screen.call("_grade"), "A", "中局评 A")
 	screen.set("_stats", {"time": 400.0, "hits": 9, "max_combo": 0})
 	_check_eq(screen.call("_grade"), "B", "差局评 B")
-	screen.free()
+	screen.queue_free()
+	await get_tree().process_frame
 
 
 # ---------------- Player ----------------
