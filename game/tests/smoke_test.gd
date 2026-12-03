@@ -986,6 +986,10 @@ func _check_title_continue() -> void:
 
 	_check(title._account_form.is_visible_in_tree(), "新启动先显示身份选择")
 	_check(
+		title.get_node_or_null("Box/TitleLabel") != null and title._email_field.max_length == 254,
+		"标题页布局来自 .tscn"
+	)
+	_check(
 		not title._start_btn.is_visible_in_tree() and not title._continue_btn.is_visible_in_tree()
 			and not title._trial_btn.is_visible_in_tree(),
 		"身份选择前隐藏所有游戏入口"
@@ -1009,6 +1013,11 @@ func _check_title_continue() -> void:
 		"选择访客后显示三个游戏入口"
 	)
 	_check(not title._logout_btn.is_visible_in_tree(), "访客不显示退出登录")
+	_check(
+		title.get_node("Box/GameMenu/Start").is_visible_in_tree()
+			and title._identity_label.text.begins_with("访客"),
+		"访客菜单来自场景"
+	)
 
 	title.call("_on_settings")
 	await get_tree().process_frame

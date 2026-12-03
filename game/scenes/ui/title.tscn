@@ -1,6 +1,118 @@
-[gd_scene load_steps=2 format=3 uid="uid://btitle0000test"]
+[gd_scene load_steps=18 format=3 uid="uid://btitle0000test"]
 
 [ext_resource type="Script" path="res://scenes/ui/title.gd" id="1_title"]
+
+[sub_resource type="StyleBoxFlat" id="S_Start"]
+bg_color = Color(0.184, 0.42, 0.847, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_StartHover"]
+bg_color = Color(0.3311, 0.5244, 0.8745, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Dark"]
+bg_color = Color(0.16, 0.18, 0.24, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_DarkHover"]
+bg_color = Color(0.3112, 0.3276, 0.3768, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Trial"]
+bg_color = Color(0.15, 0.32, 0.35, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_TrialHover"]
+bg_color = Color(0.303, 0.4424, 0.467, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Logout"]
+bg_color = Color(0.2, 0.15, 0.19, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_LogoutHover"]
+bg_color = Color(0.344, 0.303, 0.3358, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Export"]
+bg_color = Color(0.16, 0.22, 0.3, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_ExportHover"]
+bg_color = Color(0.3112, 0.3604, 0.426, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Delete"]
+bg_color = Color(0.34, 0.14, 0.16, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_DeleteHover"]
+bg_color = Color(0.4588, 0.2948, 0.3112, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Request"]
+bg_color = Color(0.16, 0.24, 0.38, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_RequestHover"]
+bg_color = Color(0.3112, 0.3768, 0.4916, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_Mailbox"]
+bg_color = Color(0.16, 0.22, 0.34, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="S_MailboxHover"]
+bg_color = Color(0.3112, 0.3604, 0.4588, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [node name="Title" type="Control"]
 layout_mode = 3
@@ -10,3 +122,285 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
+
+[node name="BG" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.043, 0.055, 0.086, 1)
+
+[node name="BarLeft" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 430.0
+offset_top = 250.0
+offset_right = 432.0
+offset_bottom = 770.0
+color = Color(0.184, 0.42, 0.847, 0.35)
+
+[node name="BarRight" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 1490.0
+offset_top = 250.0
+offset_right = 1492.0
+offset_bottom = 770.0
+color = Color(0.184, 0.42, 0.847, 0.35)
+
+[node name="Horizon" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 430.0
+offset_top = 700.0
+offset_right = 1492.0
+offset_bottom = 702.0
+color = Color(0.941, 0.541, 0.141, 0.35)
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 620.0
+offset_top = 252.0
+offset_right = 1300.0
+offset_bottom = 252.0
+custom_minimum_size = Vector2(680, 0)
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.93, 1, 1)
+theme_override_font_sizes/font_size = 64
+text = "自我开发——拯救"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.6, 0.72, 1)
+theme_override_font_sizes/font_size = 20
+text = "Self-Development: Salvation  ·  竖切片"
+horizontal_alignment = 1
+
+[node name="Gap" type="Control" parent="Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
+[node name="AccountForm" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EmailRow" type="HBoxContainer" parent="Box/AccountForm"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 0)
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
+
+[node name="EmailField" type="LineEdit" parent="Box/AccountForm/EmailRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 254
+placeholder_text = "邮箱地址"
+theme_override_font_sizes/font_size = 24
+
+[node name="RequestCode" type="Button" parent="Box/AccountForm/EmailRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(172, 62)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("S_Request")
+theme_override_styles/hover = SubResource("S_RequestHover")
+theme_override_styles/focus = SubResource("S_RequestHover")
+theme_override_styles/pressed = SubResource("S_RequestHover")
+text = "发送验证码"
+
+[node name="OtpRow" type="HBoxContainer" parent="Box/AccountForm"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 0)
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
+
+[node name="OtpField" type="LineEdit" parent="Box/AccountForm/OtpRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 6
+placeholder_text = "6 位验证码"
+theme_override_font_sizes/font_size = 24
+
+[node name="VerifyCode" type="Button" parent="Box/AccountForm/OtpRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(172, 62)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("S_Start")
+theme_override_styles/hover = SubResource("S_StartHover")
+theme_override_styles/focus = SubResource("S_StartHover")
+theme_override_styles/pressed = SubResource("S_StartHover")
+text = "登录 / 注册"
+
+[node name="RememberCheck" type="CheckBox" parent="Box/AccountForm"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 18
+text = "记住登录（本机加密保存）"
+
+[node name="AccountStatus" type="Label" parent="Box/AccountForm"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 32)
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.78, 0.83, 0.94, 1)
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Mailbox" type="Button" parent="Box/AccountForm"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 21
+theme_override_styles/normal = SubResource("S_Mailbox")
+theme_override_styles/hover = SubResource("S_MailboxHover")
+theme_override_styles/focus = SubResource("S_MailboxHover")
+theme_override_styles/pressed = SubResource("S_MailboxHover")
+text = "打开测试收件箱"
+
+[node name="Guest" type="Button" parent="Box/AccountForm"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("S_Trial")
+theme_override_styles/hover = SubResource("S_TrialHover")
+theme_override_styles/focus = SubResource("S_TrialHover")
+theme_override_styles/pressed = SubResource("S_TrialHover")
+text = "访客进入"
+
+[node name="GameMenu" type="VBoxContainer" parent="Box"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="IdentityLabel" type="Label" parent="Box/GameMenu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="MenuStatus" type="Label" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 0)
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.62, 0.7, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Start" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("S_Start")
+theme_override_styles/hover = SubResource("S_StartHover")
+theme_override_styles/focus = SubResource("S_StartHover")
+theme_override_styles/pressed = SubResource("S_StartHover")
+text = "开始游戏"
+
+[node name="Continue" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("S_Dark")
+theme_override_styles/hover = SubResource("S_DarkHover")
+theme_override_styles/focus = SubResource("S_DarkHover")
+theme_override_styles/pressed = SubResource("S_DarkHover")
+text = "继续"
+
+[node name="Trial" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("S_Trial")
+theme_override_styles/hover = SubResource("S_TrialHover")
+theme_override_styles/focus = SubResource("S_TrialHover")
+theme_override_styles/pressed = SubResource("S_TrialHover")
+text = "雨巷试炼"
+
+[node name="Settings" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("S_Dark")
+theme_override_styles/hover = SubResource("S_DarkHover")
+theme_override_styles/focus = SubResource("S_DarkHover")
+theme_override_styles/pressed = SubResource("S_DarkHover")
+text = "设置"
+
+[node name="Logout" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 50)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("S_Logout")
+theme_override_styles/hover = SubResource("S_LogoutHover")
+theme_override_styles/focus = SubResource("S_LogoutHover")
+theme_override_styles/pressed = SubResource("S_LogoutHover")
+text = "退出登录"
+
+[node name="Export" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 46)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("S_Export")
+theme_override_styles/hover = SubResource("S_ExportHover")
+theme_override_styles/focus = SubResource("S_ExportHover")
+theme_override_styles/pressed = SubResource("S_ExportHover")
+text = "导出账号数据"
+
+[node name="Delete" type="Button" parent="Box/GameMenu"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 46)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("S_Delete")
+theme_override_styles/hover = SubResource("S_DeleteHover")
+theme_override_styles/focus = SubResource("S_DeleteHover")
+theme_override_styles/pressed = SubResource("S_DeleteHover")
+text = "删除账号"
+
+[node name="Quit" type="Button" parent="Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 62)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("S_Dark")
+theme_override_styles/hover = SubResource("S_DarkHover")
+theme_override_styles/focus = SubResource("S_DarkHover")
+theme_override_styles/pressed = SubResource("S_DarkHover")
+text = "退出"
+
+[node name="Foot" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 1000.0
+offset_right = 1920.0
+offset_bottom = 1030.0
+theme_override_colors/font_color = Color(0.38, 0.42, 0.52, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+
+[connection signal="pressed" from="Box/AccountForm/EmailRow/RequestCode" to="." method="_on_request_code"]
+[connection signal="text_submitted" from="Box/AccountForm/EmailRow/EmailField" to="." method="_on_email_submitted"]
+[connection signal="pressed" from="Box/AccountForm/OtpRow/VerifyCode" to="." method="_on_verify_code"]
+[connection signal="text_submitted" from="Box/AccountForm/OtpRow/OtpField" to="." method="_on_otp_submitted"]
+[connection signal="pressed" from="Box/AccountForm/Mailbox" to="." method="_on_open_mailbox"]
+[connection signal="pressed" from="Box/AccountForm/Guest" to="." method="_on_guest"]
+[connection signal="pressed" from="Box/GameMenu/Start" to="." method="_on_start"]
+[connection signal="pressed" from="Box/GameMenu/Continue" to="." method="_on_continue"]
+[connection signal="pressed" from="Box/GameMenu/Trial" to="." method="_on_trial"]
+[connection signal="pressed" from="Box/GameMenu/Settings" to="." method="_on_settings"]
+[connection signal="pressed" from="Box/GameMenu/Logout" to="." method="_on_logout"]
+[connection signal="pressed" from="Box/GameMenu/Export" to="." method="_on_export_data"]
+[connection signal="pressed" from="Box/GameMenu/Delete" to="." method="_on_delete_account"]
+[connection signal="pressed" from="Box/Quit" to="." method="_on_quit"]
