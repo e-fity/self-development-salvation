@@ -32,7 +32,7 @@
 │  │  ├─ combat/           # rect_query.gd（木桩、远程怪与 Boss 共用的矩形/圆形判定）
 │  │  ├─ levels/           # 原关卡与雨巷试炼场景
 │  │  └─ ui/               # splash / title / hud / pause_menu / settings_panel / tutorial / debug_panel / results
-│  ├─ art/player/          # 本地立绘目录（公开仓库不含；缺失时角色回落为占位图形）
+│  ├─ art/player/          # 角色立绘（AI 生成；导出包仍排除，缺失时回落到占位）
 │  ├─ audio/{bgm,sfx}/     # 占位 BGM / 20 个音效
 │  ├─ tests/               # 无界面冒烟、真窗口自动验收与测试辅助脚本
 │  └─ build/               # 本地导出产物（忽略）
@@ -245,5 +245,5 @@ python tools/assets/make_sfx.py            # 重新生成 game/audio 下的占�
 ## 许可
 
 - 代码（`game/` 下的 `.gd` / `.tscn` / `.json`、`tools/` 下的 Python、根目录配置与脚本）以 **MIT** 发布，见 [LICENSE](LICENSE)。
-- 素材与文档图片（`game/audio/`、`docs/prd/`、`docs/assets/`）**不在 MIT 范围内**，版权归作者保留，未经许可不得再分发或商用，见 [NOTICE](NOTICE.md)。
-- **本仓库不包含角色立绘**：`game/art/player/` 已被 `.gitignore` 排除（AI 生成素材仅本地保留）。缺失时 `player.gd` 会自动回落到灰盒 Body/Eye 占位图形，游戏与测试都能正常跑；如需启用立绘，把 `idle.png` 放回该目录即可。
+- 素材与文档图片（`game/audio/`、`game/art/player/`、`docs/prd/`、`docs/assets/`）**不在 MIT 范围内**，版权归作者保留，未经许可不得再分发或商用，见 [NOTICE](NOTICE.md)。
+- **角色立绘随仓库提供，但不进发布包**：`game/art/player/` 不再被 `.gitignore` 排除；`export_presets.cfg` 的 `exclude_filter` 仍排除 `art/player/*`，所以导出的 exe 使用灰盒 Body/Eye 占位图形。克隆仓库后如需本地启用立绘，把 `idle.png` 放回该目录即可。

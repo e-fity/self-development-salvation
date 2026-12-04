@@ -24,8 +24,7 @@ save.json
 save.bak
 save.tmp
 
-# ---- 未公开素材（AI 立绘与含立绘的截图，仅本地保留） ----
-game/art/player/
+# ---- 未公开截图（不含立绘本身） ----
 docs/assets/套模效果_关卡内.png
 docs/assets/小怪出手效果.png
 docs/assets/editor_source.png
